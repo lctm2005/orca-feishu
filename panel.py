@@ -312,7 +312,9 @@ def more(app, ref, route, state, jobs):
                 md(
                     "**面板**　/panel　/help　/status\n**任务**　/needs　/active　/closed\n**详情**　/item 42　/closed 2\n**自动化和建议**　/plans　/ideas\n**跟随**　/connect　/detach"
                 ),
-                detail("命令、按钮和表单不进入 Chat。最终在 Orca 原事项里作答。"),
+                detail(
+                    "操作不发到聊天。仅「提交到原事项」会作答。没有此按钮时请在 Orca 作答。"
+                ),
             ],
         )
     if route == "plans":

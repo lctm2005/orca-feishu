@@ -5,7 +5,9 @@ flowchart LR
   DM[Feishu owner DM] -->|WebSocket| SDK[Node SDK]
   SDK -->|durable inbox| R{Python router}
   R -->|ordinary message| Chat[Orca Home Chat]
-  R -->|slash or callback| Panel[Read-only panel]
+  R -->|slash or callback| Panel[Panel and review]
+  Panel -->|explicit confirmation| Client[Optional paired owner client]
+  Client -->|question ID and request ID| Item[Original Orca item]
   Panel -->|Card 2.0| DM
   Chat -->|local journal| Follow[Visible assistant replies]
   Follow -->|post / md| DM
@@ -25,7 +27,7 @@ Keep lifecycle management on the host. Replace the version-dependent adapter whe
 - `visible.py` opens `~/.orca/agent-session-domain.db` read-only. It filters out subagents, hidden items and tool blocks. `panel.py` reads `~/.orca/bot-look-around.json` for suggestions and scheduled runs. These are private storage formats and can change.
 - Each DM activation pins the app, tenant, sender and chat. A changed epoch or rewound journal suspends following. The outbound cursor advances after the complete reply succeeds. Stable UUIDs reduce duplicates within Feishu's deduplication window. There is no exactly-once guarantee.
 - Incoming event IDs are persisted before dispatch. An ambiguous delivery is recorded for review instead of resending a potentially consequential prompt.
-- The preview flow checks the original question, owner, item version, chat and ticket. [Orca owner actions](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-caller-gates.ts) reject agent CLI calls. A normal chat message or a status change would not carry the same semantics. Previewing sends no answer.
+- The preview flow checks the original question, owner, item version, chat and ticket. [Orca owner actions](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-caller-gates.ts) reject agent CLI calls. A normal chat message or a status change would not carry the same semantics. Previewing sends no answer. An optional [paired client](native-answers.md) submits only after explicit confirmation.
 
 ## Diagnostics
 
@@ -35,6 +37,6 @@ Keep lifecycle management on the host. Replace the version-dependent adapter whe
 | No connection | Check the app status, secret and egress. Only run one receiver per app. |
 | No card updates | Verify the card action subscription, app version, original DM and ticket age. Reopen with `/panel`. |
 | No forwarded replies | Inspect the service journal for watch errors. Verify the Home Chat before `/connect`. Resuming starts at the current position. |
-| Pending decision after preview | Open Needs you in Orca and submit on the original item. |
+| Pending decision after preview | Look for 提交到原事项 on a fresh card. Without pairing, open Needs you in Orca. |
 
 Use `systemctl --user stop orca-feishu@demo` to stop a deployment. Keep the instance directory private. Before a rollback stop the process and back up state locally. Recheck the bot identity and journal schema before starting a different version.

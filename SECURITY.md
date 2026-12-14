@@ -4,7 +4,7 @@ Treat the approved Feishu identity as a remote operator of the connected agent. 
 
 - Keep credentials and the instance directory outside the checkout. Use mode 0600 for configuration and 0700 for the directory. Never include real identifiers, transcripts, pairing URLs or config files in issues.
 - The inbox temporarily stores inbound messages. SQLite stores the binding, cursors, event IDs and card snapshots, which can include sensitive text. They are local plaintext and may persist after a ticket expires. Protect backups and plan retention.
-- The local journal is opened read-only. The OS account has wider access than the query. A read-only panel does not isolate a compromised host.
+- The local journal is opened read-only. The OS account has wider access than the query. The optional [owner pairing](docs/native-answers.md) grants workspace access. Protect answer.link as a credential and revoke it separately. Review tickets contain draft choices and optional notes. Expiry stops use, not storage.
 - To revoke access, stop the service, revoke or rotate the app credentials and restrict app visibility. `/detach` pauses forwarding only.
 
 Report vulnerabilities privately via [GitHub security advisories](https://github.com/lctm2005/orca-feishu/security/advisories/new). Use synthetic examples. If private reporting is unavailable, open an issue requesting a private contact without disclosing details.

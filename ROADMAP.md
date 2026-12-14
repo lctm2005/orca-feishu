@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 1 | Clean installation | A second operator can configure a fresh instance, open a panel, receive a formatted reply and stop following using the README. |
 | 2 | Orca compatibility | Test journal fixtures from each supported version, fail closed on schema drift and prefer public read APIs when they expose stable cursors. |
-| 3 | Decision handoff | Validate a separately authorized owner client or an upstream scoped API. Require explicit confirmation, original question ID, idempotency, stale rejection and a verified receipt. Keep preview as the default. |
+| 3 | Decision handoff | Verify production receipts on an isolated tenant and seek an upstream permission restricted to answering questions. Keep preview as the default. |
 | 4 | Operations | Add configurable retention for expired tickets, a credential-free health command and a redacted diagnostics bundle. |
 | 5 | Optional plugin | Prototype a status and configuration panel with revocable access to one instance. Keep background delivery independent of laptop uptime. |
 

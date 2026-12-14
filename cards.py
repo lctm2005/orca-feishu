@@ -114,7 +114,7 @@ def card(v):
                 },
                 {
                     "tag": "button",
-                    "text": pt("仅预览草稿"),
+                    "text": pt("核对答案" if v.get("native") else "仅预览草稿"),
                     "type": "primary_filled",
                     "name": "review",
                     "form_action_type": "submit",
@@ -123,7 +123,11 @@ def card(v):
         )
         content.append({"tag": "form", "name": "decisions", "elements": fields})
         content.append(
-            md("<font color='grey'>只预览，不提交。最终请在 Orca 原事项中作答。</font>")
+            md(
+                "核对后可提交到原事项。"
+                if v.get("native")
+                else "<font color='grey'>只预览，不提交。最终请在 Orca 原事项中作答。</font>"
+            )
         )
     else:
         if v.get("rows"):
@@ -157,7 +161,9 @@ def card(v):
                 v["bot"]
                 + " · "
                 + {
-                    "decision": "草稿 · 需在 Orca 提交",
+                    "decision": "待作答"
+                    if v.get("native")
+                    else "草稿 · 需在 Orca 提交",
                     "receipt": "处理回执",
                     "closed": "归档",
                     "automation": "计划与记录",

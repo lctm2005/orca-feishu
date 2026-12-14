@@ -22,3 +22,27 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: python3 -B -m unittest discover
       - run: node --test test_receive.cjs
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: stablyai/orca
+          ref: 03d73f1932d9edb85841a0f37ae602948c528900
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            src/shared
+            src/main/bots
+            src/main/sqlite
+            src/main/native-chat/agent-session-attachments
+            src/main/diagnostics
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --prefix native --ignore-scripts
+      - run: bash native/test-store.sh upstream
