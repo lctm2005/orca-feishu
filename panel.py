@@ -1,8 +1,10 @@
 """Feishu rendering of one Orca bot. All navigation actions are ticket-scoped."""
 
+import contextlib
 import datetime as dt
 import hashlib
 import json
+import sqlite3
 import time
 from pathlib import Path
 
@@ -30,21 +32,6 @@ def when(ms):
     return dt.datetime.fromtimestamp(ms / 1000, CN).strftime("%m/%d %H:%M")
 
 
-def age(ms):
-    if not isinstance(ms, (int, float)):
-        return ""
-    sec = max(0, time.time() - ms / 1000)
-    return (
-        "刚刚"
-        if sec < 60
-        else f"{int(sec // 60)} 分钟前"
-        if sec < 3600
-        else f"{int(sec // 3600)} 小时前"
-        if sec < 86400
-        else f"{int(sec // 86400)} 天前"
-    )
-
-
 def txt(s, n=74):
     s = " ".join(str(s or "").split())
     return escaped((s[:n] + "…" if len(s) > n else s) or "—")
@@ -68,6 +55,7 @@ def native(bot):
         data = json.loads(p.read_text())["bots"][bot]
     except (OSError, KeyError, ValueError):
         return None
+    data["_enabled"] = builtin_flags(bot)
     return data
 
 
@@ -102,27 +90,6 @@ def latest(runs):
     )
 
 
-def automation_rows(state, jobs):
-    rows = []
-    for id, title in [("look", "Look around"), ("tidy", "Tidy memory")]:
-        d = (state or {}) if id == "look" else (state or {}).get("tidyUp", {})
-        rows.append(
-            (id, title, latest(d.get("runs", [])) if state is not None else "读取失败")
-        )
-    for a in jobs:
-        when_next = (
-            when(a.get("nextRunAt")) if a.get("nextRunAt") else "事件触发或尚未排期"
-        )
-        rows.append(
-            (
-                "job:" + str(a["id"]),
-                a["name"],
-                ("下次 " + when_next if a.get("enabled") else "已暂停"),
-            )
-        )
-    return rows
-
-
 class Screen:
     def __init__(self, app, title, ref, sub=""):
         self.ref = ref
@@ -131,7 +98,7 @@ class Screen:
         self.header = {
             "title": pt(title),
             "subtitle": pt(sub or app.name),
-            "template": "blue",
+            "template": "default",
         }
 
     def act(self, action):
@@ -150,7 +117,7 @@ class Screen:
                         "width": "weighted",
                         "weight": 1,
                         "vertical_spacing": "4px",
-                        "elements": [md("**" + title + "**"), *rows],
+                        "elements": [md(soft("**" + title + "**")), *rows],
                     }
                 ],
             }
@@ -180,7 +147,9 @@ class Screen:
                 [
                     dict(
                         tag="button",
-                        type="primary_filled" if idx == 0 else "default",
+                        type="primary_filled"
+                        if idx == 0 and self.header
+                        else "default",
                         text=pt(text),
                         width="fill",
                         behaviors=self.act(action),
@@ -194,7 +163,7 @@ class Screen:
         return dict(
             schema="2.0",
             config={"width_mode": "default", "update_multi": True},
-            header=self.header,
+            **({"header": self.header} if self.header else {}),
             body={
                 "direction": "vertical",
                 "vertical_spacing": "12px",
@@ -203,72 +172,191 @@ class Screen:
         )
 
 
-def itemrow(c, i):
-    k = i["status"]
-    n = i["number"]
-    a = age(i.get("closedAt") or i.get("lastActivityAt"))
-    prefix = {
-        "done": "<font color='green'>✓</font>",
-        "canceled": "−",
-        "needs_you": "<font color='orange'>●</font>",
-        "in_progress": "<font color='blue'>●</font>",
-        "waiting": "◷",
-        "planned": "○",
-    }.get(k, "·")
-    right = STATUS[k] if k in ("waiting", "planned", "canceled") else a
-    return c.row(
-        prefix + "  #" + str(n) + "　" + txt(i["title"], 60), right, "item:" + str(n)
+def builtin_flags(bot):
+    """Read only the two scheduling flags of this bot. Missing fields default to on."""
+    path = Path.home() / ".orca/profiles/local-default/profile-state.db"
+    try:
+        with contextlib.closing(
+            sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.5)
+        ) as db:
+            db.execute("PRAGMA query_only=ON")
+            result = db.execute(
+                """
+                SELECT coalesce(json_extract(b.value,'$.lookAround.on'),1),
+                       coalesce(json_extract(b.value,'$.tidyUp.on'),1)
+                FROM profile_state_documents d, json_each(d.payload) b
+                WHERE d.domain='bots' AND json_extract(b.value,'$.id')=?
+            """,
+                (bot,),
+            ).fetchone()
+            if result is not None:
+                return dict(look=bool(result[0]), tidy=bool(result[1]))
+    except (OSError, sqlite3.Error):
+        pass
+    return {}
+
+
+def due(job):
+    return (job.get("once") or {}).get("by") or job.get("nextRunAt")
+
+
+def automation_rows(state, jobs):
+    """Keep paused entries at the bottom, including the two built-in jobs."""
+    flags = (state or {}).get("_enabled", {})
+    rows = []
+    for key, title, icon in [
+        ("look", "Look around", "◉"),
+        ("tidy", "Tidy memory", "☾"),
+    ]:
+        d = (state or {}) if key == "look" else (state or {}).get("tidyUp", {})
+        info = latest(d.get("runs", [])) if state is not None else "读取失败"
+        paused = flags.get(key) is False
+        rows.append(
+            (key, title, "已暂停" if paused else info, "Ⅱ" if paused else icon, paused)
+        )
+    for job in sorted(jobs, key=lambda item: due(item) or float("inf")):
+        ms = due(job)
+        info = "下次 " + when(ms) if ms else "按事件触发" if job.get("on") else "未排期"
+        paused = not job.get("enabled")
+        icon = "Ⅱ" if paused else "⌛︎" if job.get("once") else "◷"
+        rows.append(
+            (
+                "job:" + str(job["id"]),
+                job["name"],
+                "已暂停" if paused else info,
+                icon,
+                paused,
+            )
+        )
+    return sorted(rows, key=lambda row: row[-1])
+
+
+def short_age(ms):
+    if not isinstance(ms, (int, float)) or ms <= 0:
+        return ""
+    sec = max(0, (nowms() - ms) // 1000)
+    for unit, symbol in ((86400, "d"), (3600, "h"), (60, "m")):
+        if sec >= unit:
+            return f"{int(sec // unit)}{symbol}"
+    return "now"
+
+
+def single(value, align="left", color=None):
+    text = dict(pt(" ".join(str(value).split()) or "—"), lines=1, text_align=align)
+    if color:
+        text["text_color"] = color
+    return dict(tag="div", text=text)
+
+
+def line(c, title, action, icon=None, color=None, number=None, right=""):
+    def col(width, el):
+        v = dict(tag="column", width=width, vertical_align="center", elements=[el])
+        if width == "weighted":
+            v["weight"] = 1
+        return v
+
+    cols = []
+    if icon:
+        cols.append(col("16px", single(icon, "center", color)))
+    if number is not None:
+        cols.append(col("auto", single("#" + str(number))))
+    cols.append(col("weighted", single(str(title)[:250])))
+    if right:
+        cols.append(col("auto", single(right, "right")))
+    return dict(
+        tag="interactive_container",
+        width="fill",
+        padding="4px 0px 4px 0px" if icon else "4px 0px 4px 24px",
+        behaviors=c.act(action),
+        elements=[
+            dict(
+                tag="column_set",
+                flex_mode="none",
+                horizontal_spacing="8px",
+                columns=cols,
+            )
+        ],
     )
 
 
-def section_items(c, key, d, title, limit):
+def itemrow(c, i):
+    symbol, color = {
+        "in_progress": ("◑", "yellow"),
+        "done": ("✓", "green"),
+        "needs_you": ("●", "orange"),
+        "waiting": ("◷", "yellow"),
+        "planned": ("○", "grey"),
+        "canceled": ("⊘", "grey"),
+    }[i["status"]]
+    return line(
+        c,
+        i["title"],
+        "item:" + str(i["number"]),
+        symbol,
+        color,
+        i["number"],
+        short_age(i.get("closedAt") or i.get("lastActivityAt")),
+    )
+
+
+LABELS = {"pending": "Needs you", "active": "In progress", "closed": "Closed"}
+LIMITS = {"pending": 3, "active": 5, "closed": 5}
+
+
+def in_group(d, key):
     cats = BUCKETS[key]
     rows = [i for i in d["items"] if i["status"] in cats]
-    rows.sort(key=lambda i: cats.index(i["status"]))
-    total = sum(d["counts"].get(k, 0) for k in cats)
+    if key != "closed":
+        rows.sort(key=lambda i: cats.index(i["status"]))
+    return rows
+
+
+def home_times(d):
+    return [
+        short_age(i.get("closedAt") or i.get("lastActivityAt"))
+        for key in LABELS
+        for i in in_group(d, key)[: LIMITS[key]]
+    ]
+
+
+def section_items(c, key, d):
+    rows = in_group(d, key)
+    if not rows:
+        return
+    limit = LIMITS[key]
     els = [itemrow(c, i) for i in rows[:limit]]
-    if len(rows) > limit or total > len(rows):
-        els.append(c.row(soft("查看全部 " + str(total) + " 项"), "更多", key))
-    if els:
-        c.section(title + "　" + soft(str(total)), els)
-    elif key == "pending":
-        c.body.append(md("<font color='green'>✓</font>　暂无需要你处理的事项"))
+    remaining = len(rows) - limit
+    if remaining > 0:
+        els.append(line(c, f"Show {remaining} more", key + "_more"))
+    c.section(LABELS[key], els)
 
 
 def root(app, ref, d, state, jobs):
     following = bool(app.get("stream"))
-    c = Screen(
-        app,
-        app.name,
-        ref,
-        ("持续同步中" if following else "已暂停")
-        + " · "
-        + dt.datetime.now(CN).strftime("%H:%M")
-        + " 更新 · 发送 /panel 唤起",
-    )
-    section_items(c, "pending", d, "待你处理", 3)
-    section_items(c, "active", d, "进行中", 4)
-    section_items(c, "closed", d, "已关闭", 3)
+    c = Screen(app, app.name, ref)
+    c.header = None
+    for key in LABELS:
+        section_items(c, key, d)
     auto = automation_rows(state, jobs)
-    els = [c.row(txt(name, 48), info, key) for key, name, info in auto[:4]]
-    if len(auto) > 4:
-        els.append(c.row("查看全部自动化", "更多", "plans"))
-    c.section("自动化", els)
+    els = [
+        line(c, name, key, icon, "grey" if paused else None)
+        for key, name, info, icon, paused in auto[:5]
+    ]
+    if len(auto) > 5:
+        els.append(line(c, f"Show {len(auto) - 5} more", "plans"))
+    c.section("Automations", els)
     sug = ideas(state)
-    els = [c.row(txt(i["title"], 65), "查看", "idea:" + i["id"]) for i in sug[:5]]
-    if not els:
-        els = [
-            detail("暂无待采纳建议" if state is not None else "未能读取建议，请刷新。")
-        ]
-    if len(sug) > 5:
-        els.append(c.row("查看全部建议", "更多", "ideas"))
-    c.section("建议", els)
+    if sug:
+        rows = [line(c, i["title"], "idea:" + i["id"]) for i in sug[:5]]
+        if len(sug) > 5:
+            rows.append(line(c, f"Show {len(sug) - 5} more", "ideas"))
+        c.section("Suggestions", rows)
     c.buttons(
         [
             ("刷新", "home"),
             ("使用帮助", "help"),
             (
-                "暂停同步" if following else "恢复同步",
+                "暂停同步" if following else "已暂停 · 恢复同步",
                 "pause" if following else "resume",
             ),
         ]
@@ -277,10 +365,11 @@ def root(app, ref, d, state, jobs):
 
 
 def listing(app, ref, d, group, page):
-    titles = {"pending": "待你处理", "active": "进行中", "closed": "已关闭"}
-    c = Screen(app, titles[group], ref)
-    cats = BUCKETS[group]
-    rows = [i for i in d["items"] if i["status"] in cats]
+    key = group.removesuffix("_more")
+    c = Screen(app, LABELS[key], ref)
+    rows = in_group(d, key)
+    if group != key:
+        rows = rows[LIMITS[key] :]
     size = 8
     last = max(0, (len(rows) - 1) // size)
     page = min(last, max(0, page))
@@ -318,10 +407,13 @@ def more(app, ref, route, state, jobs):
             ],
         )
     if route == "plans":
-        c = Screen(app, "自动化", ref)
+        c = Screen(app, "Automations", ref)
         c.section(
             "计划与最近执行",
-            [c.row(txt(t), s, k) for k, t, s in automation_rows(state, jobs)[:18]],
+            [
+                c.row(txt(t), s, k)
+                for k, t, s, _, _ in automation_rows(state, jobs)[:18]
+            ],
         )
         c.buttons([("返回面板", "home")])
         return c
@@ -351,6 +443,8 @@ def more(app, ref, route, state, jobs):
             )
             for i in recent
         ]
+        if (state or {}).get("_enabled", {}).get(route) is False:
+            rows.insert(0, detail("已暂停"))
         if d.get("last"):
             v = d["last"]
             rows += [
@@ -391,13 +485,15 @@ def more(app, ref, route, state, jobs):
                 ),
                 md(
                     "计划　"
-                    + txt(a.get("rrule") or "按事件触发")
+                    + txt(
+                        "单次提醒" if a.get("once") else a.get("rrule") or "按事件触发"
+                    )
                     + "\n时区　"
                     + txt(a.get("timezone") or "主机时区")
                     + "\n下次　"
                     + (
-                        when(a.get("nextRunAt")) + "（北京时间）"
-                        if a["enabled"] and a.get("nextRunAt")
+                        when(due(a)) + "（北京时间）"
+                        if a["enabled"] and due(a)
                         else "未排期"
                     )
                 ),

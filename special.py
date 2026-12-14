@@ -474,7 +474,7 @@ class App:
                 )
                 ticket["snapshot"] = self.signature(items, state, jobs)
                 p = board.root(self, ref, items, state, jobs)
-            elif kind in board.BUCKETS:
+            elif kind.removesuffix("_more") in board.BUCKETS:
                 p = board.listing(self, ref, self.items(), kind, int(arg or "0"))
             else:
                 p = board.more(
@@ -508,6 +508,7 @@ class App:
                         for i in d["items"]
                     ],
                     board.automation_rows(state, jobs),
+                    board.home_times(d),
                     [(i["id"], i["title"]) for i in board.ideas(state)],
                 ]
             )

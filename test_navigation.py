@@ -19,11 +19,11 @@ class Navigation(unittest.TestCase):
     def setUp(self):
         test_local.Cases.setUp(self)
         self.a.items = lambda: {
-            "counts": {"done": 10, "in_progress": 1},
-            "items": [{"number": 11, "title": "示例进行中", "status": "in_progress"}]
+            "counts": {"done": 15, "in_progress": 1},
+            "items": [{"number": 16, "title": "示例进行中", "status": "in_progress"}]
             + [
                 {"number": n, "title": "示例完成" + str(n), "status": "done"}
-                for n in range(10, 0, -1)
+                for n in range(15, 0, -1)
             ],
         }
         self.a.jobs = lambda: []
@@ -85,14 +85,15 @@ class Navigation(unittest.TestCase):
         self.start()
         for word in [
             "示例进行中",
-            "示例完成10",
+            "示例完成15",
             "清理条目",
             "Look around",
             "Tidy memory",
         ]:
             self.assertIn(word, str(self.current()))
         self.assertNotIn("超时建议", str(self.current()))
-        self.tap("查看全部")
+        self.tap("Show 10 more")
+        self.assertNotIn("示例完成15", str(self.current()))
         self.tap("下一页")
         self.assertIn("示例完成1", str(self.current()))
         self.tap("示例完成1")
