@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+.ruff_cache/
+.venv/
+*.pyc
+*.db*
+*.sqlite*
+*.log
+*.pem
+.env*
+auth/
+data/
+routes.json
+config.toml
+*.local.toml
+.DS_Store

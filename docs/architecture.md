@@ -1,0 +1,40 @@
+# Why a standalone service
+
+```mermaid
+flowchart LR
+  DM[Feishu owner DM] -->|WebSocket| SDK[Node SDK]
+  SDK -->|durable inbox| R{Python router}
+  R -->|ordinary message| Chat[Orca Home Chat]
+  R -->|slash or callback| Panel[Read-only panel]
+  Panel -->|Card 2.0| DM
+  Chat -->|local journal| Follow[Visible assistant replies]
+  Follow -->|post / md| DM
+```
+
+The host runs one supervised service per instance. Feishu handles authentication of the connection. The receiver filters by application, sender and conversation type. Python validates the pinned binding and classifies commands before authorizing a single send. No terminal adoption, laptop relay or shared routing bot is required.
+
+## Extension fit
+
+Orca's [manifest](https://github.com/stablyai/orca/blob/v1.4.305/docs/reference/plugin-manifest.md) supports a Node trusted worker and a persistent status bar contribution. A companion plugin could expose configuration, health and pause state. The [plugin host API](https://github.com/stablyai/orca/blob/v1.4.305/docs/reference/plugin-host-api.md) reports agent state. Its session history API omits transcripts. This version lacks a public plugin contract for the Home Chat journal, item questions and owner answers. Wrapping the process in a plugin would retain those dependencies.
+
+Keep lifecycle management on the host. Replace the version-dependent adapter when a scoped event stream is available. An optional plugin should expose a narrow local control interface, with no access to arbitrary shell commands. The current repository is installed as a service.
+
+## Data paths
+
+- `special.py` checks bot identity and Home Chat ownership using the Orca CLI. The only conversational write is a normal owner message to that pinned session.
+- `visible.py` opens `~/.orca/agent-session-domain.db` read-only. It filters out subagents, hidden items and tool blocks. `panel.py` reads `~/.orca/bot-look-around.json` for suggestions and scheduled runs. These are private storage formats and can change.
+- Each DM activation pins the app, tenant, sender and chat. A changed epoch or rewound journal suspends following. The outbound cursor advances after the complete reply succeeds. Stable UUIDs reduce duplicates within Feishu's deduplication window. There is no exactly-once guarantee.
+- Incoming event IDs are persisted before dispatch. An ambiguous delivery is recorded for review instead of resending a potentially consequential prompt.
+- The preview flow checks the original question, owner, item version, chat and ticket. [Orca owner actions](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-caller-gates.ts) reject agent CLI calls. A normal chat message or a status change would not carry the same semantics. Previewing sends no answer.
+
+## Diagnostics
+
+| Symptom | Check |
+| --- | --- |
+| Local check fails | Confirm the executable, exact bot ID and active Home Chat. Verify journal compatibility before upgrading. |
+| No connection | Check the app status, secret and egress. Only run one receiver per app. |
+| No card updates | Verify the card action subscription, app version, original DM and ticket age. Reopen with `/panel`. |
+| No forwarded replies | Inspect the service journal for watch errors. Verify the Home Chat before `/connect`. Resuming starts at the current position. |
+| Pending decision after preview | Open Needs you in Orca and submit on the original item. |
+
+Use `systemctl --user stop orca-feishu@demo` to stop a deployment. Keep the instance directory private. Before a rollback stop the process and back up state locally. Recheck the bot identity and journal schema before starting a different version.

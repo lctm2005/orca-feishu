@@ -1,0 +1,10 @@
+# Keep the real file in a separate instance directory, mode 0600.
+[feishu]
+app_id = "cli_REPLACE"
+app_secret = "REPLACE"
+owner_open_id = "ou_REPLACE"
+
+[orca]
+label = "Demo"
+bot = "REPLACE"   # id in bot list
+home = "REPLACE"  # id in bot chats where home=true, closed=false

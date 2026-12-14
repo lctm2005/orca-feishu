@@ -1,0 +1,18 @@
+[Unit]
+Description=Feishu companion for Orca (%i)
+After=network-online.target
+StartLimitIntervalSec=240
+StartLimitBurst=6
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/state/orca-feishu/%i
+Environment=PATH=%h/.local/bin:%h/.orca/cli/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 -Bu %h/.local/share/orca-feishu/special.py
+UMask=0077
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

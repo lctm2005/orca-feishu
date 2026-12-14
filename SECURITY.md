@@ -1,0 +1,10 @@
+# Security
+
+Treat the approved Feishu identity as a remote operator of the connected agent. An ordinary message can trigger whatever the agent is allowed to do. Use a dedicated bot, a least-privileged OS account and an authorized tenant. Keep personal and work traffic separate. Do not point instances from different trust domains at the same Home Chat.
+
+- Keep credentials and the instance directory outside the checkout. Use mode 0600 for configuration and 0700 for the directory. Never include real identifiers, transcripts, pairing URLs or config files in issues.
+- The inbox temporarily stores inbound messages. SQLite stores the binding, cursors, event IDs and card snapshots, which can include sensitive text. They are local plaintext and may persist after a ticket expires. Protect backups and plan retention.
+- The local journal is opened read-only. The OS account has wider access than the query. A read-only panel does not isolate a compromised host.
+- To revoke access, stop the service, revoke or rotate the app credentials and restrict app visibility. `/detach` pauses forwarding only.
+
+Report vulnerabilities privately via [GitHub security advisories](https://github.com/lctm2005/orca-feishu/security/advisories/new). Use synthetic examples. If private reporting is unavailable, open an issue requesting a private contact without disclosing details.

@@ -1,0 +1,65 @@
+# Orca Feishu
+
+[![Tests](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml/badge.svg)](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml) · [MIT](LICENSE) · [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md)
+
+A self-hosted Feishu companion for one Orca Bot. Follow a Home Chat from a private conversation, inspect pending decisions, and keep navigation out of the model's input. The UI is in Chinese. Independent community project, unaffiliated with Orca or Feishu.
+
+**一个飞书应用固定对应一个 Orca Bot。** 服务跟 Orca 一起跑在主机上。你可以关掉笔记本，在飞书私聊里继续接收 Home Chat 的新回复。需要运行中的 Orca 主机和飞书企业自建应用。项目处于实验阶段。
+
+| 在飞书里做什么 | 实际效果 |
+| --- | --- |
+| 私聊发送普通文字 | 转交给绑定的 Home Chat，可能触发实际任务 |
+| `/panel` 或 `/help` | 展示卡片或命令帮助，按钮更新原卡 |
+| `/needs`、`/active`、`/closed 2`、`/item 42` | 查看事项和选择草稿，**最终在 Orca 原事项作答** |
+| `/plans`、`/ideas` | 查看自动化记录和建议 |
+| `/detach`、`/connect` | 暂停收发或从当前进度恢复，保留身份绑定 |
+
+## Quick start
+
+Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapter targets Orca **1.4.305**. It reads two version-dependent local data files. Review the [data boundaries](SECURITY.md) before connecting a real account. No public inbound port or relay is needed.
+
+1. **Install** under the OS account that owns the Orca runtime.
+
+   ```sh
+   git clone https://github.com/lctm2005/orca-feishu.git ~/.local/share/orca-feishu
+   cd ~/.local/share/orca-feishu
+   npm ci --ignore-scripts
+   python3 -B -m unittest discover
+   node --test test_receive.cjs
+   ```
+
+2. **Choose a bot**. Read its ID, then the ID of the open chat with `home: true`.
+
+   ```sh
+   orca-ide bot list --json
+   orca-ide bot chats --bot 'YOUR_BOT_NAME' --json
+   ```
+
+3. **Create a dedicated [Feishu app](https://open.feishu.cn/app)**. Enable the bot, grant permission to receive direct messages and send as the bot, and restrict availability to the owner. Use the app-specific owner Open ID. Configure long connections for `im.message.receive_v1` and `card.action.trigger`. If Feishu requires an active connection to save subscriptions, start the process in step 4 first. Publish the configured app to the intended user. Never reuse an app already consumed by another process.
+
+4. **Configure and run** from a private directory. Copy the example once, then edit the placeholders locally. `--check` verifies the local Orca binding and journal access without contacting Feishu. For an alternate executable set `ORCA_CLI_COMMAND` to its absolute path.
+
+   ```sh
+   src="$HOME/.local/share/orca-feishu"
+   inst="$HOME/.local/state/orca-feishu/demo"
+   install -d -m 700 "$inst"
+   cd "$inst"
+   test -e config.toml || install -m 600 "$src/config.example.toml" config.toml
+   vi config.toml
+   python3 "$src/special.py" --check
+   python3 -Bu "$src/special.py"
+   ```
+
+5. **Verify** by sending `/panel` in a private chat after `WS_READY`. Open a list and return. The original card should change without a new agent turn. Send `/detach` before testing pause. For unattended operation stop the foreground process first, then install the [systemd user unit](docs/orca-feishu@.service).
+
+   ```sh
+   install -D -m 644 ~/.local/share/orca-feishu/docs/orca-feishu@.service ~/.config/systemd/user/orca-feishu@.service
+   systemctl --user daemon-reload
+   systemctl --user enable --now orca-feishu@demo
+   ```
+
+## Limits
+
+The first supported command or normal DM starts following at the current journal position. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Group chats, uploads and decision submission from Feishu are outside this release.
+
+Check [setup failures](docs/architecture.md#diagnostics), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md).
