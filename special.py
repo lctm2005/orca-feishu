@@ -21,6 +21,7 @@ from pathlib import Path
 
 import answers
 import panel as board
+import quota
 import richtext
 import visible
 from cards import block, card, draft, escaped, md, pt
@@ -1075,9 +1076,13 @@ class App:
             batch = list(visible.upcoming(db, st))
         for n, i, text in batch:
             if text and not text.startswith("待你确认 · #"):
-                # Stable message ids make retry after a temporary transport failure idempotent.
-                for j, part in enumerate(richtext.posts(text)):
-                    self.send(part, "post", key=st["epoch"] + i + "-" + str(j))
+
+                def deliver():
+                    # Stable message ids make retry after a temporary transport failure idempotent.
+                    for j, part in enumerate(richtext.posts(text)):
+                        self.send(part, "post", key=st["epoch"] + i + "-" + str(j))
+
+                quota.forward(st, text, time.time(), deliver)
             st["cursor"] = n
             self.put("stream", st)
         if time.time() < self.nextitems:
