@@ -43,6 +43,14 @@ def prose(s):
     return re.sub(r"\](?=\s*[(\[:])", "&#93;", html.escape(s, quote=False))
 
 
+def compact_text(value):
+    """Readable one-line summaries for plain_text slots, never for inputs."""
+    text = " ".join(str(value or "").split())
+    text = re.sub(r"^#{1,6} +", "", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    return re.sub(r"(\*\*|~~|`)(.+?)\1", r"\2", text) or "—"
+
+
 def md(s):
     return {"tag": "markdown", "content": s}
 
@@ -70,7 +78,9 @@ def card(v):
         "closed": "green",
         "suggestion": "turquoise",
     }.get(k, "blue")
-    context = prose(v["context"]) if k == "decision" else escaped(v["context"])
+    narrative = k in {"decision", "closed", "suggestion", "automation", "memory"}
+    render = prose if narrative else escaped
+    context = render(v["context"])
     content = [md("**" + escaped(v["title"]) + "**\n" + context)]
     if k == "decision":
         if v.get("hint"):
@@ -149,7 +159,7 @@ def card(v):
     else:
         if v.get("rows"):
             need(len(v["rows"]) <= 5)
-            content.append(block([md("\n".join("• " + escaped(r) for r in v["rows"]))]))
+            content.append(block([md("\n".join("• " + render(r) for r in v["rows"]))]))
         content.append(
             block(
                 [

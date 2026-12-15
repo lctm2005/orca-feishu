@@ -4,7 +4,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from cards import block, escaped, md, pt
+from cards import block, compact_text, md, prose, pt
+from richtext import wire_size
 
 
 def plain(s):
@@ -237,10 +238,12 @@ def _fold_row(v, s, worker, index, stopping):
         status += " " + duration((s["now"] - worker["start"]) / 1000)
     note = worker.get("note")
     if note and active_worker(worker) and worker["id"] not in stopping:
-        status += " · " + note
+        status += " · " + compact_text(note)
     cols = [
         _column("18px", _line(icon, color)),
-        _column("weighted", _line(title[:170]), _line(status, "grey", True)),
+        _column(
+            "weighted", _line(compact_text(title)[:170]), _line(status, "grey", True)
+        ),
     ]
     at = (
         worker.get("noteAt")
@@ -350,7 +353,7 @@ def heartbeat(name, s, *, page=-1, stopping=None):
     else:
         v.elements.append(plain(line))
     if s.get("draft") and s["running"]:
-        v.elements.append(plain(s["draft"]))
+        v.elements.append(md(prose(s["draft"])))
     return v
 
 
@@ -378,7 +381,7 @@ def overview(name, s, detail=False):
     if s.get("limit") and not active:
         v.elements.append(plain(reset_label(s)))
     if s.get("draft") and active:
-        v.elements.append(plain(s["draft"]))
+        v.elements.append(md(prose(s["draft"])))
     if s["prompts"]:
         v.elements.append(plain(f"待处理请求 {len(s['prompts'])} 项"))
     workers = s.get("workers", [])
@@ -392,7 +395,7 @@ def overview(name, s, detail=False):
                 elapsed = " · " + duration((s["now"] - w["start"]) / 1000)
             v.elements.append(
                 plain(
-                    f"{w.get('agent') or 'Worker'}　{w['title'][:75]} · {WORKER_LABELS.get(w['state'], w['state'])}{elapsed}"
+                    f"{w.get('agent') or 'Worker'}　{compact_text(w['title'])[:75]} · {WORKER_LABELS.get(w['state'], w['state'])}{elapsed}"
                 )
             )
             if detail and w["stop"]:
@@ -550,7 +553,7 @@ def ask(name, q):
         return v
     fields = []
     for i, x in enumerate(questions):
-        fields.append(md(f"**{i + 1}.** " + escaped(x["question"])))
+        fields.append(md(f"**{i + 1}.** " + prose(x["question"])))
         f = {"name": "q" + str(i), "required": True}
         if x["options"]:
             f.update(
@@ -578,6 +581,9 @@ def ask(name, q):
             form_action_type="submit",
         )
     )
+    if wire_size(fields) > 25500:
+        v.elements.append(plain("题目过长，请在原会话查看完整问题并作答。"))
+        return v
     v.elements.append(dict(tag="form", name="runtime_answers", elements=fields))
     v.form = q
     return v

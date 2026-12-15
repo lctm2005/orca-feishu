@@ -8,7 +8,8 @@ import sqlite3
 import time
 from pathlib import Path
 
-from cards import block, escaped, md, pt
+from cards import block, compact_text, escaped, md, prose, pt
+from richtext import wire_size
 
 CN = dt.timezone(dt.timedelta(hours=8))
 STATUS = {
@@ -35,6 +36,16 @@ def when(ms):
 def txt(s, n=74):
     s = " ".join(str(s or "").split())
     return escaped((s[:n] + "…" if len(s) > n else s) or "—")
+
+
+def description(value):
+    """Budget for two narrative blocks plus navigation in a detail card."""
+    text = str(value or "").strip() or "—"
+    rendered = prose(text)
+    if wire_size(rendered) <= 12000:
+        return rendered
+    # Avoid an unfinished Markdown block when only a preview fits.
+    return escaped(compact_text(text[:1500])[:900]) + "…\n\n内容过长，请在 Orca 查看全文。"
 
 
 def soft(s):
@@ -260,7 +271,7 @@ def line(c, title, action, icon=None, color=None, number=None, right=""):
         cols.append(col("16px", single(icon, "center", color)))
     if number is not None:
         cols.append(col("auto", single("#" + str(number))))
-    cols.append(col("weighted", single(str(title)[:250])))
+    cols.append(col("weighted", single(compact_text(title)[:250])))
     if right:
         cols.append(col("auto", single(right, "right")))
     return dict(
@@ -493,7 +504,7 @@ def more(app, ref, route, state, jobs):
         c.section(
             "Orca 当前建议",
             [
-                c.row(txt(i["title"]), "详情", "idea:" + i["id"])
+                c.row(txt(compact_text(i["title"])), "详情", "idea:" + i["id"])
                 for i in ideas(state)[:15]
             ]
             or [detail("暂无待采纳建议" if state is not None else "数据不可用")],
@@ -510,11 +521,11 @@ def more(app, ref, route, state, jobs):
             [
                 md(
                     "**"
-                    + txt(suggestion["title"])
+                    + txt(compact_text(suggestion["title"]))
                     + "**\n"
-                    + txt(suggestion["why"], 440)
+                    + description(suggestion["why"])
                 ),
-                md("**将交给协调者的请求**\n" + txt(suggestion["ask"], 2100)),
+                md("**将交给协调者的请求**\n" + description(suggestion["ask"])),
                 detail("仅查看，未提交给助手。原生建议状态仍由 Orca 管理。"),
             ],
             [("返回面板", "home"), ("预览草稿", "start:" + route[5:] + ":" + sig)],

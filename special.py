@@ -25,7 +25,7 @@ import panel as board
 import quota
 import richtext
 import visible
-from cards import block, card, draft, escaped, md, prose, pt
+from cards import block, card, compact_text, draft, escaped, md, prose, pt
 from commands import Command, classify
 
 os.umask(0o077)
@@ -96,8 +96,9 @@ def post(url, obj, token=None, method="POST"):
     return d
 
 
-def ui(title, desc, buttons, ref, theme="blue", rows=()):
-    els = [md("**" + escaped(title) + "**\n" + escaped(desc))]
+def ui(title, desc, buttons, ref, theme="blue", rows=(), *, narrative=False):
+    body = board.description(desc) if narrative else escaped(desc)
+    els = [md("**" + escaped(title) + "**\n" + body)]
     if rows:
         els.append(block([md("\n".join("• " + escaped(r) for r in rows))]))
     for i in range(0, len(buttons), 3):
@@ -496,6 +497,7 @@ class App:
                     [("返回面板", "home")],
                     ref,
                     rows=["仅预览，不向助手发消息。"],
+                    narrative=True,
                 ),
                 {"kind": "local_preview"},
             )
@@ -616,7 +618,7 @@ class App:
         d = self.detail(n)
         i = d["item"]
         a = ask_data(i, d["events"])
-        title = "#" + str(n) + " · " + i["title"][:70]
+        title = "#" + str(n) + " · " + compact_text(i["title"])[:70]
         if (
             not a
             or not a.get("questions")
@@ -657,12 +659,12 @@ class App:
                         "**"
                         + ("结论" if i.get("closedAt") else "最新进展")
                         + "**\n"
-                        + escaped(str(note)[:1150])
+                        + board.description(note)
                     )
                 )
                 if i.get("doneMeans") and i["doneMeans"] != note:
                     c.body.append(
-                        md("**验收条件**\n" + escaped(str(i["doneMeans"])[:450]))
+                        md("**验收条件**\n" + board.description(i["doneMeans"]))
                     )
                 if i["status"] == "needs_you":
                     c.body.append(

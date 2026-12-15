@@ -15,9 +15,8 @@ HEARTBEAT = 3
 def preview(text):
     if not text or text.startswith(("API Error:", "待你确认 · #", "<reply-CC-")):
         return ""
-    # The partial preview is plain text. Final Markdown uses the normal rich sender.
-    text = re.sub(r"\[([^\]\n]+)\]\([^\n)]*\)", r"\1", text)
-    text = re.sub(r"(?m)^#{1,6} +|[*]{2}|\x60{1,3}", "", text).strip()
+    # Keep Markdown for the card renderer. Only show link labels in previews.
+    text = re.sub(r"\[([^\]\n]+)\]\([^\n)]*\)", r"\1", text).strip()
     return ("…" if len(text) > 900 else "") + text[-900:]
 
 
