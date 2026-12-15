@@ -35,6 +35,14 @@ def escaped(s):
     return re.sub(r"([*_`~\[\]\\])", r"\\\1", html.escape(s, quote=False))
 
 
+def prose(s):
+    """Let Feishu render Markdown without enabling tags, images or named links."""
+    need(isinstance(s, str) and s.strip())
+    # Keep ordinary brackets (e.g. code indexing). Neutralize link/image
+    # destinations, reference links and definitions, including wrapped ones.
+    return re.sub(r"\](?=\s*[(\[:])", "&#93;", html.escape(s, quote=False))
+
+
 def md(s):
     return {"tag": "markdown", "content": s}
 
@@ -62,13 +70,16 @@ def card(v):
         "closed": "green",
         "suggestion": "turquoise",
     }.get(k, "blue")
-    content = [md("**" + escaped(v["title"]) + "**\n" + escaped(v["context"]))]
+    context = prose(v["context"]) if k == "decision" else escaped(v["context"])
+    content = [md("**" + escaped(v["title"]) + "**\n" + context)]
     if k == "decision":
+        if v.get("hint"):
+            content.append(md(escaped(v["hint"])))
         qs = v["questions"]
         need(1 <= len(qs) <= 5)
         fields = []
         for n, q in enumerate(qs):
-            fields.append(md(str(n + 1) + ". " + escaped(q["prompt"])))
+            fields.append(md(str(n + 1) + ". " + prose(q["prompt"])))
             opts = q.get("options", [])
             if opts:
                 need(1 <= len(opts) <= 20 and len(set(opts)) == len(opts))

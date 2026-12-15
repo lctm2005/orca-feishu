@@ -25,7 +25,7 @@ import panel as board
 import quota
 import richtext
 import visible
-from cards import block, card, draft, escaped, md, pt
+from cards import block, card, draft, escaped, md, prose, pt
 from commands import Command, classify
 
 os.umask(0o077)
@@ -194,9 +194,7 @@ def preview_card(name, ticket, result):
         zip(ticket["view"]["questions"], result["answers"]), 1
     ):
         choice = "、".join(answer) if isinstance(answer, list) else answer
-        rows.append(
-            md(f"{idx}. {escaped(question['prompt'])}\n\n**{escaped(choice)}**")
-        )
+        rows.append(md(f"{idx}. {prose(question['prompt'])}\n\n**{escaped(choice)}**"))
     if result["note"].strip():
         rows.append(md("**补充意见**\n\n" + escaped(result["note"])))
     body[1:1] = rows
@@ -303,6 +301,19 @@ class App:
     def display(self, build, ticket=None, key=None):
         ref = secrets.token_hex(12)
         c = build(ref)
+        if ticket and ticket.get("kind") == "question":
+            # The API encodes the entire card as a JSON string. Reserve space
+            # for the envelope and never solicit answers to a partial question.
+            if len(encode(encode(c)).encode()) > 28000:
+                number = ticket["number"]
+                ticket = dict(kind="read", number=number)
+                c = ui(
+                    f"{self.name} · #{number}",
+                    "题目或说明超出卡片容量，请在 Orca 原事项查看完整内容并作答。",
+                    [("返回面板", "home")],
+                    ref,
+                    "orange",
+                )
         existing = getattr(self, "editing", None)
         if existing:
             self.patch(existing, c)
@@ -682,14 +693,7 @@ class App:
 
             return self.display(info, {"kind": "read", "number": int(n)}, key)
         questions = plain_list(a["questions"])
-        context = (
-            (a.get("context") or i["title"])[:580]
-            + "\n飞书只预览。最终请在 Orca → "
-            + self.name
-            + " → Needs you → #"
-            + str(n)
-            + " 作答。"
-        )
+        context = a.get("context") or i["title"]
         ticket = {
             "kind": "question",
             "number": int(n),
@@ -703,15 +707,15 @@ class App:
             kind="decision",
             bot=self.name,
             title=title,
-            context=context,
+            context=context if context.strip() else i["title"],
+            hint=f"飞书只预览。最终请在 Orca → {self.name} → Needs you → #{n} 作答。",
             questions=questions,
         )
 
         if answers.enabled():
-            context = (a.get("context") or i["title"])[
-                :580
-            ] + "\n选择后点击「提交到原事项」，直接作答。"
-            view.update(native=True, direct=True, context=context)
+            view.update(
+                native=True, direct=True, hint="选择后点击「提交到原事项」，直接作答。"
+            )
 
         def form(ref):
             c = card(dict(view, ref=ref))
