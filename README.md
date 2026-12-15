@@ -9,10 +9,11 @@ A self-hosted Feishu companion for one Orca Bot. Follow a Home Chat from a priva
 | 在飞书里做什么 | 实际效果 |
 | --- | --- |
 | 私聊发送普通文字 | 转交给绑定的 Home Chat，可能触发实际任务 |
-| `/panel` 或 `/help` | 展示卡片或命令帮助，按钮更新原卡 |
+| `/panel` 或 `/help` | 只展示事项面板或命令帮助，保持当前跟随状态 |
 | `/needs`、`/active`、`/closed 2`、`/item 42` | 查看事项，默认只预览。启用[原生答题](docs/native-answers.md)后可确认提交 |
 | `/plans`、`/ideas` | 查看自动化记录和建议 |
-| `/detach`、`/connect` | 暂停收发或从当前进度恢复，保留身份绑定 |
+| `/connect` | 🟢 已连接 Demo，持续同步中 |
+| `/detach` | ⚪ 已断开同步 |
 
 ## Quick start
 
@@ -50,7 +51,7 @@ Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapte
    python3 -Bu "$src/special.py"
    ```
 
-5. **Verify** by sending `/panel` in a private chat after `WS_READY`. Open a list and return. The original card should change without a new agent turn. Send `/detach` before testing pause. For unattended operation stop the foreground process first, then install the [systemd user unit](docs/orca-feishu@.service).
+5. **Verify** by sending `/panel` in a private chat after `WS_READY`. Open a list and return. The original card should change without a new agent turn. Send `/connect` and then `/detach` to test the one-line receipts. No new panel should appear. For unattended operation stop the foreground process first, then install the [systemd user unit](docs/orca-feishu@.service).
 
    ```sh
    install -D -m 644 ~/.local/share/orca-feishu/docs/orca-feishu@.service ~/.config/systemd/user/orca-feishu@.service
@@ -60,6 +61,6 @@ Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapte
 
 ## Limits
 
-The first supported command or normal DM starts following at the current journal position. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Group chats and uploads are outside this release. [Native item answers](docs/native-answers.md) require a separate owner pairing and an explicit confirmation on each review card.
+Send `/connect` to follow new replies from the current Home Chat position. A first ordinary DM also starts following. Browsing the panel leaves this setting unchanged. After `/detach`, only `/connect` resumes forwarding. Repeating `/connect` while connected keeps the existing cursor. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Group chats and uploads are outside this release. [Native item answers](docs/native-answers.md) require a separate owner pairing and an explicit confirmation on each review card.
 
 Check [setup failures](docs/architecture.md#diagnostics), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md).

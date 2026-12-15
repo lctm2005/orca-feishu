@@ -441,13 +441,6 @@ class App:
             return self.extra("look")
         if kind == "draftmemory":
             return self.extra("memory")
-        if kind == "pause":
-            self.put("stream", None)
-            return self.panel()
-        if kind == "resume":
-            if not self.get("stream"):
-                self.activate(self.get("dm"), True)
-            return self.panel()
         if kind == "start":
             ident, sig = arg.rsplit(":", 1)
             suggestion = self.suggestion(ident, sig)
@@ -496,7 +489,6 @@ class App:
         return data_key(
             encode(
                 [
-                    bool(self.get("stream")),
                     d["counts"],
                     [
                         (
@@ -892,12 +884,14 @@ class App:
             and e.get("tenant")
             and re.fullmatch(r"oc_[\w-]+", e.get("chat", ""))
         )
+        binding = {k: e[k] for k in ("chat", "owner", "tenant", "app")}
+        prior = self.get("dm")
+        require(prior is None or prior == binding)
         if e["type"] == "card":
             t = self.get("card:" + e["msg"]) or {}
             if t.get("kind") == "probe":
                 return self.verify_probe(e, t)
-            require(self.get("dm") is not None)
-            self.activate(e)
+            require(prior is not None)
             self.editing = e["msg"]
             try:
                 return self.action(e)
@@ -907,14 +901,20 @@ class App:
         text = e["text"].strip()
         command = classify(text)
         if command is not None:
-            if command.view == "hint":
-                binding = {k: e[k] for k in ("chat", "owner", "tenant", "app")}
-                prior = self.get("dm")
-                require(prior is None or prior == binding)
-                if prior is None:
-                    self.put("dm", binding)
-            else:
-                self.activate(e)
+            # Bind the DM for replies. Browsing must never start or resume a stream.
+            if prior is None:
+                self.put("dm", binding)
+            if command.view == "pause":
+                self.put("stream", None)
+                return self.send("⚪ 已断开同步")
+            if command.view == "resume":
+                if not self.get("stream"):
+                    self.activate(binding, True)
+                else:
+                    self.verify(True)
+                target = getattr(self, "bot", self.name)
+                label = target if target == self.name.replace(" ", "") else self.name
+                return self.send(f"🟢 已连接 {label}，持续同步中")
             return self.control(command)
         self.activate(e)
         if not self.get("stream"):
