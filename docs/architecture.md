@@ -6,9 +6,10 @@ flowchart LR
   SDK -->|durable inbox| R{Python router}
   R -->|ordinary message| Chat[Orca Home Chat]
   R -->|slash or callback| Panel[Panel and review]
-  Panel -->|explicit confirmation| Client[Optional paired owner client]
+  Panel -->|explicit submit| Client[Optional paired owner client]
   Client -->|question ID and request ID| Item[Original Orca item]
   Panel -->|Card 2.0| DM
+  Client <-->|turns, queue, prompts and images| Chat
   Chat -->|local journal| Follow[Visible assistant replies]
   Follow -->|post / md| DM
 ```
@@ -23,11 +24,11 @@ Keep lifecycle management on the host. Replace the version-dependent adapter whe
 
 ## Data paths
 
-- `special.py` checks bot identity and Home Chat ownership using the Orca CLI. The only conversational write is a normal owner message to that pinned session.
+- `special.py` checks bot identity and Home Chat ownership using the Orca CLI. Ordinary messages go to that pinned session. The optional runtime accepts image input and an explicit steering argument there too.
 - `visible.py` opens `~/.orca/agent-session-domain.db` read-only. It filters out subagents, hidden items and tool blocks. `panel.py` reads `~/.orca/bot-look-around.json` for suggestions and scheduled runs. For the default local profile it also reads the pinned bot’s Look around and Tidy memory switches from the bots document in `~/.orca/profiles/local-default/profile-state.db` in read-only mode. If unavailable the bridge omits pause markers for those built-ins. These are private storage formats and can change.
 - Each DM activation pins the app, tenant, sender and chat. A changed epoch or rewound journal suspends following. The outbound cursor advances after the complete reply succeeds. Stable UUIDs reduce duplicates within Feishu's deduplication window. There is no exactly-once guarantee. The bridge forwards a standalone five-hour quota notice once per provider and reset window within a stream. It ignores a changing countdown, advances the cursor and preserves ordinary replies. This only affects Feishu notifications. Orca still decides when a worker update wakes an agent.
 - Incoming event IDs are persisted before dispatch. An ambiguous delivery is recorded for review instead of resending a potentially consequential prompt.
-- The preview flow checks the original question, owner, item version, chat and ticket. [Orca owner actions](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-caller-gates.ts) reject agent CLI calls. A normal chat message or a status change would not carry the same semantics. Previewing sends no answer. An optional [paired client](native-answers.md) submits only after explicit confirmation.
+- The preview flow checks the original question, owner, item version, chat and ticket. [Orca owner actions](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-caller-gates.ts) reject agent CLI calls. A normal chat message or a status change would not carry the same semantics. Previewing sends no answer. An optional [paired client](native-answers.md) submits only on the owner's labeled submit action. See [live requests](runtime.md) for controls and their opt-in boundary.
 
 ## Diagnostics
 

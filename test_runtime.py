@@ -1,0 +1,293 @@
+import io
+import unittest
+from unittest.mock import Mock, patch
+
+import live
+import test_local
+from commands import classify
+from runtime import Refusal
+from test_navigation import allnodes
+
+
+class RuntimeTest(unittest.TestCase):
+    def setUp(self):
+        test_local.Cases.setUp(self)
+        self.addCleanup(self.a.db.close)
+        self.a.verify = lambda *args: None
+        self.a.chat_ids = {self.a.home}
+        self.a.send_chat = lambda *args: self.fail("leaked control")
+        self.a.activate = lambda *args: None
+        self.live = live.get(self.a)
+        on = patch("live.available", return_value=True)
+        on.start()
+        self.addCleanup(on.stop)
+        self.a.put("stream", {"chat": self.a.home, "epoch": "e", "cursor": 0})
+        self.s = dict(
+            sid=self.a.home,
+            turn="turn",
+            epoch="e",
+            fence=1,
+            now=420000,
+            start=10000,
+            last=60000,
+            running=True,
+            working=True,
+            prompts=[],
+            workers=[],
+            queue=[],
+        )
+        self.live.client.request = Mock(return_value=self.s)
+
+    def dm_event(self, text, **kw):
+        return self.a.inbound(dict(self.dm, type="im", text=text, **kw))
+
+    def press(self, label, **overrides):
+        card = self.cards[-1] if self.cards else self.sent[-1][0]
+        node = next(
+            n
+            for n in allnodes(card)
+            if n.get("tag") == "button" and label == n["text"]["content"]
+        )
+        e = dict(
+            self.dm,
+            type="card",
+            msg="om_1",
+            tag="button",
+            value=node["behaviors"][0]["value"],
+        )
+        e.update(overrides)
+        self.a.inbound(e)
+        return e
+
+    def test_controls(self):
+        for verb in ("status", "stop", "queue", "cancel", "steer"):
+            self.assertIn(classify("/" + verb).view, live.COMMANDS)
+        self.assertEqual(classify("/steer 追加 ①").hint, "追加 ①")
+        for t in ["/steer /stop", "/steer hi\nother", "/cancel 1", "/stop all"]:
+            self.assertEqual(classify(t).view, "hint")
+        self.dm_event("/stop")
+        self.assertIn("5 分钟", str(self.sent))
+        self.live.client.request.assert_called_once_with("snapshot", self.a.home)
+        self.live.client.request.return_value = {"requested": True}
+        event = self.press("停止本轮")
+        self.a.inbound(event)
+        self.assertEqual(self.live.client.request.call_count, 2)
+        self.assertIn("停止请求", str(self.cards[-1]))
+
+    def test_old_and_foreign_clicks(self):
+        self.dm_event("/status")
+        with self.assertRaises(ValueError):
+            self.press("停止本轮", owner="other")
+        self.press("停止本轮", value={"ref": "fake", "action": "a1"})
+        self.live.client.request.assert_called_once()
+        self.live.client.request.side_effect = Refusal("stale")
+        self.press("停止本轮")
+        self.assertIn("未执行", str(self.cards[-1]))
+
+    def test_queue(self):
+        self.s["queue"] = [
+            dict(id="system", allow=False, position=1, hash="h", text="系统"),
+            dict(id="mine", allow=True, position=2, hash="my", text="撤回"),
+        ]
+        self.dm_event("/cancel")
+        self.live.client.request.return_value = {"deleted": True}
+        self.press("撤回此条")
+        self.assertEqual(
+            self.live.client.request.call_args.kwargs["target"]["id"], "mine"
+        )
+
+    def test_approval_confirm_only(self):
+        q = dict(
+            type="approval",
+            source="Worker",
+            id="a",
+            sid=self.a.home,
+            rev=1,
+            hash="body",
+            details="date",
+            choices=[{"intent": "allow_once", "id": "accept"}],
+        )
+        self.s["prompts"] = [q]
+        self.live.prompts(self.a.home, self.s)
+        self.live.prompts(self.a.home, self.s)
+        self.assertEqual(len(self.sent), 1)
+        self.live.client.request.assert_not_called()
+        self.live.client.request.return_value = {"resolved": True}
+        self.press("仅本次允许")
+        self.live.client.request.assert_called_once_with(
+            home=self.a.home, op="resolve", target=q, answer="accept"
+        )
+
+    def test_question_form(self):
+        q = dict(
+            type="question",
+            source="Worker",
+            id="a",
+            sid=self.a.home,
+            rev=1,
+            hash="body",
+            questions=[
+                dict(
+                    id="k",
+                    question="pick",
+                    multi=True,
+                    options=[dict(id="option", label="yes")],
+                    free=False,
+                ),
+                dict(id="t", question="write", multi=False, options=[], free=True),
+            ],
+        )
+        self.s["prompts"] = [q]
+        self.live.prompts(self.a.home, self.s)
+        t = self.a.get("card:om_1")
+        self.live.client.request.return_value = {"resolved": True}
+        self.a.inbound(
+            dict(
+                self.dm,
+                type="card",
+                msg="om_1",
+                tag="button",
+                name="submit_" + t["ref"],
+                fields=dict(q0=["v0"], q1="demo"),
+            )
+        )
+        self.live.client.request.assert_called_once()
+        self.assertEqual(
+            self.live.client.request.call_args.kwargs["answer"], [["option"], "demo"]
+        )
+
+    def test_status_patch(self):
+        self.live.summary(self.a.home, self.s, True)
+        self.s.update(running=False, working=False, outcome="success", end=421000)
+        self.live.summary(self.a.home, self.s)
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("本轮完成", str(self.cards[-1]))
+        self.assertNotIn("停止本轮", str(self.cards[-1]))
+
+    def test_image(self):
+        self.a.auth = lambda: "dummy"
+        opener = Mock()
+        opener.open.return_value = io.BytesIO(b"\x89PNG\r\n\x1a\nexample")
+        with patch("media.urllib.request.build_opener", return_value=opener):
+            self.dm_event("", images=["img_demo"], msg="om_x")
+        req = self.live.client.request.call_args_list[0]
+        self.assertEqual(req.args, ("images", self.a.home))
+        self.assertEqual(req.kwargs["images"][0]["ext"], "png")
+        self.assertNotIn("path", req.kwargs["images"][0])
+        self.live.client.request.reset_mock()
+        self.dm_event("/stop", images=["img_demo"], msg="om_x")
+        self.assertIn("分开", self.sent[-1][0])
+        self.live.client.request.assert_not_called()
+
+    def test_bad_image(self):
+        self.dm_event("hello", images=["../wrong"], msg="om_x")
+        self.assertIn("没有转交", self.sent[-1][0])
+        self.live.client.request.assert_not_called()
+
+    def test_disconnect(self):
+        self.a.put("stream", None)
+        self.dm_event("/steer test")
+        self.assertIn("暂停", self.sent[-1][0])
+        self.assertFalse(self.submitted)
+
+    def test_bulk_is_the_exception(self):
+        self.s["workers"] = [
+            dict(
+                id="new",
+                title="unit",
+                state="running",
+                agent="codex",
+                start=12000,
+                stop=True,
+            ),
+            dict(
+                id="prior",
+                title="earlier",
+                state="running",
+                agent="codex",
+                start=8000,
+                stop=True,
+            ),
+        ]
+        self.dm_event("/stop")
+        self.press("停止本轮及 1 个子任务")
+        self.live.client.request.assert_called_once()
+        self.live.client.request.return_value = {"requested": True}
+        self.press("确认执行")
+        self.assertEqual(
+            [c.kwargs["op"] for c in self.live.client.request.call_args_list[1:]],
+            ["stop", "workerStop"],
+        )
+        self.assertEqual(
+            self.live.client.request.call_args.kwargs["target"]["dispatch"], "new"
+        )
+
+    def test_worker_only(self):
+        self.s["workers"] = [
+            dict(
+                id="new",
+                title="unit",
+                state="running",
+                agent="codex",
+                start=12000,
+                stop=True,
+            )
+        ]
+        self.dm_event("/stop")
+        self.live.client.request.return_value = {"requested": True}
+        self.press("停止此子任务")
+        self.assertEqual(self.live.client.request.call_args.kwargs["op"], "workerStop")
+
+    def test_steer(self):
+        self.a.steer = Mock()
+        self.dm_event("/steer 只检查")
+        self.a.steer.assert_called_once_with("只检查")
+        self.s["running"] = False
+        self.dm_event("/steer 不应发出")
+        self.a.steer.assert_called_once()
+
+    def test_sensitive_prompts(self):
+        q = dict(
+            type="approval",
+            source="Worker",
+            id="s",
+            sid=self.a.home,
+            rev=1,
+            hash="body",
+            details="password=private",
+            choices=[{"intent": "allow_once", "id": "accept"}],
+        )
+        self.s["prompts"] = [q]
+        self.live.prompts(self.a.home, self.s)
+        self.assertNotIn("private", str(self.sent))
+        self.assertNotIn("仅本次允许", str(self.sent))
+
+    def test_worker_activity_after_parent(self):
+        self.s.update(
+            running=False,
+            working=False,
+            outcome="success",
+            workers=[
+                dict(
+                    id="only",
+                    title="small",
+                    start=123,
+                    agent="codex",
+                    state="running",
+                    stop=True,
+                )
+            ],
+        )
+        self.live.summary(self.a.home, self.s, True)
+        self.assertIn("子任务仍在运行", str(self.sent))
+        self.s["workers"] = []
+        self.live.summary(self.a.home, self.s)
+        self.assertIn("本轮完成", str(self.cards[-1]))
+
+    def test_timezone(self):
+        self.assertIn(
+            "02:50",
+            live.cards.reset_label(
+                {"limit": "10:50am (America/Los_Angeles)", "now": 1797268561000}
+            ),
+        )

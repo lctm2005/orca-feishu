@@ -48,3 +48,35 @@ test("callbacks require original context and owner", () => {
   for (const bad of [{ context: {} }, { operator: {} }, { event_id: null }])
     assert.equal(accept(cfg, { ...card, ...bad }, "card"), null);
 });
+test("images use the sender message's resources only", () => {
+  const im = (kind, content) =>
+    accept(
+      cfg,
+      {
+        ...event,
+        message: {
+          ...event.message,
+          message_type: kind,
+          content: JSON.stringify(content),
+        },
+      },
+      "im",
+    );
+  assert.deepEqual(
+    im("image", { image_key: "img_a", path: "/not-local" }).images,
+    ["img_a"],
+  );
+  const post = im("post", {
+    zh_cn: {
+      content: [
+        [
+          { tag: "text", text: "look" },
+          { tag: "img", image_key: "img_b" },
+          { tag: "img", image_key: "img_c" },
+        ],
+      ],
+    },
+  });
+  assert.equal(post.text, "look");
+  assert.deepEqual(post.images, ["img_b", "img_c"]);
+});

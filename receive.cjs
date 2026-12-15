@@ -23,11 +23,16 @@ function accept(c, e, type) {
       return null;
     id = m.message_id;
     let text = "";
+    const images = [];
     try {
       const raw = JSON.parse(m.content);
+      if (m.message_type === "image") images.push(raw.image_key);
       if (m.message_type === "text") text = raw.text;
       if (m.message_type === "post") {
         const data = raw.zh_cn || raw.en_us || raw;
+        for (const row of data.content || [])
+          for (const block of row)
+            if (block.tag === "img") images.push(block.image_key);
         const parts = (data.content || []).map((row) =>
           row
             .map((x) =>
@@ -41,10 +46,13 @@ function accept(c, e, type) {
         );
         text = [data.title || "", ...parts].join("\n");
       }
-    } catch {}
+    } catch {
+      return null;
+    }
     payload = {
       chat: m.chat_id,
       msg: id,
+      ...(images.length ? { images } : {}),
       text: typeof text === "string" ? text.trim() : "",
       at: m.create_time,
     };

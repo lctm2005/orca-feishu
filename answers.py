@@ -59,11 +59,20 @@ def offer(ticket, selection):
 
 def submit(app, event, ticket):
     mid = event["msg"]
+    direct = (
+        ticket.get("kind") == "question"
+        and ticket.get("view", {}).get("direct")
+        and event.get("name") == "answer_" + ticket["ref"]
+        and not event.get("value")
+    )
+    legacy = ticket.get("kind") == "answer_review" and event.get("value") == {
+        "action": ACTION,
+        "ref": ticket["ref"],
+    }
     if (
-        ticket.get("kind") != "answer_review"
+        not (direct or legacy)
         or event.get("type") != "card"
         or event.get("tag") != "button"
-        or event.get("value") != {"action": ACTION, "ref": ticket["ref"]}
         or getattr(app, "editing", None) != mid
         or not ticket.get("view", {}).get("native")
         or ticket["dm"]
@@ -83,7 +92,18 @@ def submit(app, event, ticket):
         return finish("未提交。答题连接不可用，请在 Orca 原事项中作答。")
     if not app.valid(ticket):
         return finish("原问题已变化，未提交。")
-    entry = ticket["selection"]
+    if direct:
+        from cards import draft
+
+        try:
+            fields = draft(dict(ticket["view"], ref=ticket["ref"]), event.get("fields"))
+            normalized = dict(ticket)
+            offer(normalized, fields)
+            entry = normalized["selection"]
+        except (TypeError, ValueError, KeyError):
+            return app.send("请完整填写当前表单，尚未提交。")
+    else:
+        entry = ticket["selection"]
     key = json.dumps([app.app, app.route["bot"], ticket["uid"], ticket["event"]])
     request_id = hashlib.sha256(key.encode()).hexdigest()
     ledger = "answer:" + request_id

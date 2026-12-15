@@ -5,11 +5,11 @@ This optional client targets **Orca 1.4.305** on a Linux host already bound to l
 ## What the owner sees
 
 1. Open `/needs` and choose an item with a structured question. Older cards may only support preview. Open a fresh one.
-2. Use the dropdown for every choice question, even a single yes/no question. Multi-select fields allow several choices. Recommended options are labeled but never preselected. Add an optional note in the same form, then tap **核对答案**.
-3. Check the bot, item number, all answers and the note. **提交到原事项** authorizes one write and may resume the task. **修改草稿** reopens the question. Returning to the panel abandons the review.
-4. Look for **已提交** with an Orca event ID. If the response is uncertain, check the original item before taking any further action. A review expires after 15 minutes.
+2. Choose the answers in the dropdowns and add an optional note. Nothing is preselected.
+3. Tap **提交到原事项** once to submit and potentially resume work. A card issued with the old **核对答案** button still requires a second step.
+4. Look for **已提交** and an Orca event ID. When the result is uncertain, inspect the item before acting again.
 
-This covers structured Needs you questions with up to five prompts. It does not resolve arbitrary worker gates, permissions, free-standing requests or automation approvals. No agent send, plain comment or manual status change is used for submission. Orca itself notifies the responsible chat when it records an answer.
+This flow covers structured Needs you items with up to five prompts. It uses the original question ID. The optional [runtime client](runtime.md) handles live tool approvals and session questions separately.
 
 ## Build the optional client
 
@@ -44,4 +44,4 @@ An `ok` response means the client checked host capabilities and saved the link. 
 
 ## Assurance and limits
 
-The bridge checks the owner, tenant, application and DM, the original message and a fresh callback reference. The draft stays on the host. Just before writing, it checks the item's assignment, chat, version and question digest. The paired client reads the original item again, formats answers using Orca's own rules and sends the original UID, question event ID and deterministic request ID to [the native owner endpoint](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-items-owner-comment.ts). Orca rejects a replaced question and deduplicates a repeated request. Missing receipts are reconciled against item activity where possible. Uncertain attempts remain blocked to prevent duplicate actions. Contact the owner through Orca if recovery is needed.
+The bridge checks the owner, tenant, application and DM, the original message and a fresh callback reference. The form maps opaque option values back to the original labels. Just before writing, it checks the item's assignment, chat, version and question digest. The paired client reads the original item again, formats answers using Orca's own rules and sends the original UID, question event ID and deterministic request ID to [the native owner endpoint](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-items-owner-comment.ts). Orca rejects a replaced question and deduplicates a repeated request. Missing receipts are reconciled against item activity where possible. Uncertain attempts remain blocked to prevent duplicate actions. Contact the owner through Orca if recovery is needed.

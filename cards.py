@@ -114,9 +114,15 @@ def card(v):
                 },
                 {
                     "tag": "button",
-                    "text": pt("核对答案" if v.get("native") else "仅预览草稿"),
+                    "text": pt(
+                        "提交到原事项"
+                        if v.get("direct")
+                        else "核对答案"
+                        if v.get("native")
+                        else "仅预览草稿"
+                    ),
                     "type": "primary_filled",
-                    "name": "review",
+                    "name": "answer_" + ref if v.get("direct") else "review",
                     "form_action_type": "submit",
                 },
             ]
@@ -124,7 +130,7 @@ def card(v):
         content.append({"tag": "form", "name": "decisions", "elements": fields})
         content.append(
             md(
-                "核对后可提交到原事项。"
+                "提交后可能恢复任务。"
                 if v.get("native")
                 else "<font color='grey'>只预览，不提交。最终请在 Orca 原事项中作答。</font>"
             )

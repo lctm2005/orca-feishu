@@ -18,7 +18,11 @@ MENU = {
     "list": "home",
     "refresh": "home",
     "help": "help",
-    "status": "text",
+    "status": "status",
+    "queue": "queue",
+    "cancel": "cancel",
+    "stop": "stop",
+    "steer": "steer",
     "needs": "pending",
     "active": "active",
     "closed": "closed",
@@ -80,6 +84,14 @@ def classify(raw):
         return Command("hint", "命令需以 / 开头，请发送 /help。")
     parts = text.split()
     verb = parts[0][1:].lower()
+    if verb == "steer" and len(parts) > 1:
+        # Keep code and identifiers byte-for-byte. Only the argument is delivered.
+        match = re.fullmatch(r"/steer[ \t]+(.+)", raw.strip(), re.I)
+        if match and not unicodedata.normalize("NFKC", match[1]).lstrip().startswith(
+            ("/", "∕", "⁄")
+        ):
+            return Command("steer", match[1])
+        return Command("hint", "用法：/steer 补充说明（单行正文）")
     if verb == "item":
         if len(parts) == 2 and re.fullmatch(r"#?[1-9][0-9]{0,7}", parts[1]):
             return Command("item:" + parts[1].lstrip("#"))

@@ -7,4 +7,4 @@ git -C "$root" diff --exit-code HEAD -- src/main/bots src/main/sqlite src/main/n
 temp=$(mktemp -d)
 trap 'rm -f "$temp/store.cjs"; rmdir "$temp"' EXIT
 ./node_modules/.bin/esbuild "$root/src/main/bots/bot-items-store.ts" --platform=node --bundle --packages=external --outfile="$temp/store.cjs"
-NODE_PATH="$PWD/node_modules" ORCA_STORE_MODULE="$temp/store.cjs" node --test test_client.cjs test_store.cjs
+NODE_PATH="$PWD/node_modules" ORCA_STORE_MODULE="$temp/store.cjs" node --test test_client.cjs test_store.cjs test_runtime.cjs

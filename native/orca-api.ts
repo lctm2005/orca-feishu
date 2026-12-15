@@ -4,3 +4,5 @@ export {exchangeRemotePairingTicket} from 'orca/remote-runtime/pairing/remote-pa
 export {sendRemoteRuntimeRequestOnSocket} from 'orca/remote-runtime/requests/remote-runtime-request-socket'
 export {botItemAnswersText,botItemRideAlongText} from 'orca/bots/bot-item-answer-lines'
 export {botItemPicksText} from 'orca/bots/bot-item-ask'
+export {structuredAgentSessionPayloadFingerprint, createStructuredAgentSessionOperationId} from 'orca/agent-session/lifecycle/operations/structured-agent-session-mutation'
+export {subscribeRemoteRuntimeTransport} from 'orca/remote-runtime/requests/remote-runtime-subscription-transport'

@@ -154,13 +154,16 @@ async function handle(call, input) {
 async function main() {
   const input = JSON.parse(fs.readFileSync(0, "utf8"));
   if (process.argv[2] === "pair") return pair(input);
+  return handle(rpc(openConnection()), input);
+}
+function openConnection() {
   const st = fs.statSync(LINK);
   check(
     st.isFile() && st.uid === process.getuid() && !(st.mode & 0o077),
     "private_link_required",
   );
   const { conn } = connection(fs.readFileSync(LINK, "utf8").trim());
-  return handle(rpc(conn), input);
+  return conn;
 }
 if (require.main === module)
   main()
@@ -171,4 +174,4 @@ if (require.main === module)
       );
       process.exitCode = 1;
     });
-module.exports = { format, handle };
+module.exports = { format, handle, openConnection };

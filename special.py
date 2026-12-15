@@ -20,6 +20,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 import answers
+import live
 import panel as board
 import quota
 import richtext
@@ -321,7 +322,7 @@ class App:
             log("card unavailable")
             self.send(
                 self.name
-                + " · 卡片未能投递，请发送 /status 读取文字概览。需要原生确认时请在 Orca 处理。"
+                + " · 卡片未能投递，请发送 /status 检查当前状态。需要原生确认时请在 Orca 处理。"
             )
             return
         self.put(
@@ -412,6 +413,37 @@ class App:
         self.put("last", {"id": req, "time": int(time.time())})
         log("submitted to Orca")
         return req
+
+    def steer(self, text):
+        require(
+            not getattr(self, "editing", None)
+            and classify(text) is None
+            and text.strip()
+            and self.get("stream")
+        )
+        self.verify(True)
+        args = ("orca_session_id:" + self.home, "--now", "--text", text)
+        token = _permit.set(args)
+        try:
+            result = rpc("agent", "send", *args)
+        finally:
+            _permit.reset(token)
+        req = (result.get("receipt") or result).get("requestId")
+        require(req and result.get("status") != "refused")
+        self.put("last", {"id": req, "time": int(time.time())})
+        return self.send("补充说明已交给 Orca，等待执行回执。")
+
+    def acknowledge(self, event):
+        mid = event.get("msg", "")
+        if mid == event.get("id") and re.fullmatch(r"om_[\w-]+", mid):
+            try:
+                post(
+                    "im/v1/messages/" + mid + "/reactions",
+                    {"reaction_type": {"emoji_type": "OnIt"}},
+                    self.auth(),
+                )
+            except Exception:
+                log("reaction unavailable")
 
     def jobs(self):
         return [
@@ -678,8 +710,8 @@ class App:
         if answers.enabled():
             context = (a.get("context") or i["title"])[
                 :580
-            ] + "\n先核对选择，点击「提交到原事项」才会作答。"
-            view.update(native=True, context=context)
+            ] + "\n选择后点击「提交到原事项」，直接作答。"
+            view.update(native=True, direct=True, context=context)
 
         def form(ref):
             c = card(dict(view, ref=ref))
@@ -821,7 +853,20 @@ class App:
             t.get("quick") or e.get("tag") in ("select_static", "multi_select_static")
         ):
             return
-        if e.get("name") == "review" and t["kind"] == "question":
+        if (
+            t.get("kind") == "question"
+            and t.get("view", {}).get("direct")
+            and e.get("name") != "review"
+        ):
+            if e.get("name") == "answer_" + t["ref"]:
+                return answers.submit(self, e, t)
+            if e.get("name") or e.get("fields"):
+                return
+        if (
+            e.get("name") == "review"
+            and t["kind"] == "question"
+            and not t["view"].get("direct")
+        ):
             if not self.valid(t):
                 return self.receipt(mid, t, "原问题已变化，未提交。")
             try:
@@ -894,16 +939,22 @@ class App:
             require(prior is not None)
             self.editing = e["msg"]
             try:
+                if t.get("kind") == "runtime":
+                    return live.get(self).action(e, t)
                 return self.action(e)
             finally:
                 self.editing = None
         require(e["type"] == "im" and isinstance(e.get("text"), str))
         text = e["text"].strip()
-        command = classify(text)
+        command = None if e.get("images") and not text else classify(text)
         if command is not None:
             # Bind the DM for replies. Browsing must never start or resume a stream.
             if prior is None:
                 self.put("dm", binding)
+            if e.get("images"):
+                return self.send("请把命令和图片分开发送。整条消息未转交。")
+            if command.view in live.COMMANDS:
+                return live.get(self).command(command)
             if command.view == "pause":
                 self.put("stream", None)
                 return self.send("⚪ 已断开同步")
@@ -921,7 +972,12 @@ class App:
             return self.send("已暂停。请先发 /connect。消息未转交。")
         if len(text.encode()) > 24000 or "\x00" in text:
             return self.send("仅支持 24 KB 内的纯文本。")
-        return self._deliver(self.home, text)
+        self.acknowledge(e)
+        if e.get("images"):
+            return live.get(self).image(e, text)
+        result = self._deliver(self.home, text)
+        live.get(self).started_message()
+        return result
 
     def control(self, command):
         if command.view == "hint":
@@ -1079,6 +1135,11 @@ class App:
                 except Exception as e:
                     self.nextpoll = time.time() + 35
                     log("watch error", type(e).__name__)
+            try:
+                live.get(self).poll()
+            except Exception as err:
+                live.get(self).next = time.time() + 25
+                log("runtime update deferred", type(err).__name__)
             time.sleep(0.6)
         raise RuntimeError("WS stopped")
 

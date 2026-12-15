@@ -388,10 +388,10 @@ def more(app, ref, route, state, jobs):
             "命令帮助",
             [
                 md(
-                    "**面板**　/panel　/help　/status\n**任务**　/needs　/active　/closed\n**详情**　/item 42　/closed 2\n**自动化和建议**　/plans　/ideas\n**跟随**　/connect　/detach"
+                    "**面板**　/panel　/help　/status\n**任务**　/needs　/active　/closed\n**详情**　/item 42　/closed 2\n**自动化和建议**　/plans　/ideas\n**执行**　/stop　/steer 说明　/queue　/cancel\n**跟随**　/connect　/detach"
                 ),
                 detail(
-                    "操作不发到聊天。仅「提交到原事项」会作答。没有此按钮时请在 Orca 作答。"
+                    "/steer 只发送补充正文。单项操作点击即执行，批量停止需确认。"
                 ),
             ],
         )

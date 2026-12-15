@@ -8,3 +8,5 @@ Treat the approved Feishu identity as a remote operator of the connected agent. 
 - To revoke access, stop the service, revoke or rotate the app credentials and restrict app visibility. `/detach` pauses forwarding only.
 
 Report vulnerabilities privately via [GitHub security advisories](https://github.com/lctm2005/orca-feishu/security/advisories/new). Use synthetic examples. If private reporting is unavailable, open an issue requesting a private contact without disclosing details.
+
+With [runtime controls](docs/runtime.md) enabled, an authorized owner can stop work and act on once-only tool approvals in one tap. The client retrieves message images with the bot token from the official resource endpoint and accepts only supported image formats. Treat the working directory as private. Local state and the Feishu DM may contain approval details and queue previews.

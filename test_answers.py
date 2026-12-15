@@ -19,7 +19,25 @@ class Answers(unittest.TestCase):
         self.addCleanup(transport.stop)
         self.a.item_card(self.item["number"])
 
+    def test_one_tap_form(self):
+        t = self.a.get("card:om_1")
+        self.assertTrue(t["view"]["direct"])
+        self.assertIn("提交到原事项", str(self.sent))
+        self.a.inbound(dict(self.click, tag="button", name="answer_wrong"))
+        self.a.inbound(dict(self.click, tag="select_static", name="answer_" + t["ref"]))
+        self.writer.assert_not_called()
+        e = dict(self.click, tag="button", name="answer_" + t["ref"])
+        self.a.inbound(e)
+        self.a.inbound(e)
+        self.writer.assert_called_once()
+        self.assertEqual(self.writer.call_args.args[0]["answers"], ["周五"])
+        self.assertIn("回执 e18", str(self.cards))
+
     def preview(self, fields=None):
+        # A card already issued with the old Review button must retain two steps.
+        old = self.a.get("card:om_1")
+        old["view"].pop("direct", None)
+        self.a.put("card:om_1", old)
         self.a.inbound(dict(self.click, fields=fields or self.click["fields"]))
         t = self.a.get("card:om_1")
         self.assertEqual(t["kind"], "answer_review")

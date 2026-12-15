@@ -10,7 +10,10 @@ A self-hosted Feishu companion for one Orca Bot. Follow a Home Chat from a priva
 | --- | --- |
 | 私聊发送普通文字 | 转交给绑定的 Home Chat，可能触发实际任务 |
 | `/panel` 或 `/help` | 只展示事项面板或命令帮助，保持当前跟随状态 |
-| `/needs`、`/active`、`/closed 2`、`/item 42` | 查看事项，默认只预览。启用[原生答题](docs/native-answers.md)后可确认提交 |
+| `/needs`、`/active`、`/closed 2`、`/item 42` | 查看事项，默认只预览。启用[原生答题](docs/native-answers.md)后点一次即可提交 |
+| `/status`、`/stop` | 查看执行状态，停止当前轮次或指定子任务 |
+| `/queue`、`/cancel`、`/steer 补充内容` | 查看队列、撤回排队消息、补充指令 |
+| 图片、图文消息 | 发送到 Home Chat，需要 [实时控制与图片接入](docs/runtime.md) |
 | `/plans`、`/ideas` | 查看自动化记录和建议 |
 | `/connect` | 🟢 已连接 Demo，持续同步中 |
 | `/detach` | ⚪ 已断开同步 |
@@ -61,6 +64,6 @@ Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapte
 
 ## Limits
 
-Send `/connect` to follow new replies from the current Home Chat position. A first ordinary DM also starts following. Browsing the panel leaves this setting unchanged. After `/detach`, only `/connect` resumes forwarding. Repeating `/connect` while connected keeps the existing cursor. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Group chats and uploads are outside this release. [Native item answers](docs/native-answers.md) require a separate owner pairing and an explicit confirmation on each review card.
+Send `/connect` to follow new replies from the current Home Chat position. A first ordinary DM also starts following. Browsing the panel leaves this setting unchanged. After `/detach`, only `/connect` resumes forwarding. Repeating `/connect` while connected keeps the existing cursor. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Group chats and arbitrary file transfers are outside this release. [Native item answers](docs/native-answers.md) require owner pairing. [Live controls, approval cards and screenshots](docs/runtime.md) also require the runtime opt-in marker.
 
 Check [setup failures](docs/architecture.md#diagnostics), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md).
