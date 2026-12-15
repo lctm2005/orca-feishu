@@ -5,7 +5,7 @@ This optional client targets **Orca 1.4.305** on a Linux host already bound to l
 ## What the owner sees
 
 1. Open `/needs` and choose an item with a structured question. Older cards may only support preview. Open a fresh one.
-2. Choose answers and optionally add a note. Tap **核对答案**. A single quick pick opens the review directly.
+2. Use the dropdown for every choice question, even a single yes/no question. Multi-select fields allow several choices. Recommended options are labeled but never preselected. Add an optional note in the same form, then tap **核对答案**.
 3. Check the bot, item number, all answers and the note. **提交到原事项** authorizes one write and may resume the task. **修改草稿** reopens the question. Returning to the panel abandons the review.
 4. Look for **已提交** with an Orca event ID. If the response is uncertain, check the original item before taking any further action. A review expires after 15 minutes.
 

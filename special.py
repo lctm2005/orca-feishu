@@ -691,39 +691,6 @@ class App:
 
         def form(ref):
             c = card(dict(view, ref=ref))
-            # Keep the alternatives visible on mobile even before opening the dropdown.
-            if (
-                len(questions) == 1
-                and questions[0]["options"]
-                and not questions[0].get("multi")
-                and len(questions[0]["options"]) <= 4
-            ):
-                q = questions[0]
-                page = board.Screen(
-                    self,
-                    ("待作答 · #" if view.get("native") else "仅预览 · #") + str(n),
-                    ref,
-                    self.name + " · " + i["title"][:54],
-                )
-                page.body.append(
-                    md("**" + escaped(q["prompt"]) + "**\n" + escaped(context))
-                )
-                picks = []
-                for j, label in enumerate(q["options"]):
-                    extra = (
-                        "　" + board.soft("建议") if j == q.get("recommended") else ""
-                    )
-                    picks.append(
-                        page.row(
-                            board.txt(label, 160) + extra, "选择", "choice:" + str(j)
-                        )
-                    )
-                page.section(
-                    "选择后核对" if view.get("native") else "预览选择 · 不提交", picks
-                )
-                page.buttons([("补充说明", "more"), ("返回面板", "home")])
-                ticket_view.update(actions=page.actions, quick=True)
-                return page.card()
             c["body"]["elements"].append(
                 dict(
                     tag="button",
@@ -736,8 +703,7 @@ class App:
             )
             return c
 
-        ticket_view = dict(ticket, view=view)
-        return self.display(form, ticket_view, key)
+        return self.display(form, dict(ticket, view=view), key)
 
     def valid(self, t):
         d = self.detail(t["number"])
@@ -858,38 +824,11 @@ class App:
         ):
             return self.send("卡片已处理或失效，请发 /panel 刷新。")
         v = e.get("value") or {}
-        if (
-            t.get("kind") == "question"
-            and t.get("quick")
-            and isinstance(v, dict)
-            and v.get("ref") == t.get("ref")
+        # Only the form's review button can open a draft. Ignore obsolete pick callbacks.
+        if t.get("kind") == "question" and (
+            t.get("quick") or e.get("tag") in ("select_static", "multi_select_static")
         ):
-            cmd = t["actions"].get(v.get("action"), "")
-            if cmd == "home":
-                return self.control(Command("home"))
-            if not self.valid(t):
-                return self.receipt(mid, t, "原问题已变化，未提交。")
-            if cmd == "more":
-                t["quick"] = False
-                t["ref"] = secrets.token_hex(12)
-                c = card(dict(t["view"], ref=t["ref"]))
-                c["body"]["elements"].append(
-                    dict(
-                        tag="button",
-                        text=pt("返回面板"),
-                        behaviors=[
-                            dict(
-                                type="callback", value=dict(ref=t["ref"], action="home")
-                            )
-                        ],
-                    )
-                )
-                self.patch(mid, c)
-                self.put("card:" + mid, t)
-                return
-            if not cmd.startswith("choice:"):
-                return
-            e = dict(e, name="review", fields={"q0": "v" + cmd[7:]})
+            return
         if e.get("name") == "review" and t["kind"] == "question":
             if not self.valid(t):
                 return self.receipt(mid, t, "原问题已变化，未提交。")
