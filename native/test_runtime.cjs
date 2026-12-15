@@ -213,3 +213,77 @@ test("image transfer uses an uploaded host path, never an input path", async () 
   ]);
   assert.equal(p.delivery, "queue-if-active");
 });
+
+test("a live dispatch can keep working in the background after its agent goes idle", async () => {
+  const { read, workers, dock } = fixture();
+  const row = {
+    kind: "worker",
+    dispatchId: "a",
+    state: "idle",
+    startedAt: 100,
+    stoppable: true,
+  };
+  dock.push(row, { ...row, dispatchId: "b", state: "running" });
+  const worker = {
+    dispatchId: "a",
+    state: "working",
+    activity: "working",
+    liveness: "live",
+    settledAt: null,
+    backgroundWait: { since: 500, commands: ["never emit arguments"] },
+  };
+  workers.push(
+    { ...worker, dispatchId: "b", backgroundWait: undefined },
+    worker,
+  );
+  const s = await read();
+  assert.deepEqual(
+    s.workers.map((w) => w.state),
+    ["background", "running"],
+  );
+  assert.equal(s.workers[0].start, 100);
+  assert.equal(s.workers[0].id, "a");
+  assert.equal(s.workers[0].stop, true);
+  assert.doesNotMatch(JSON.stringify(s), /never emit arguments/);
+  worker.backgroundWait = undefined;
+  assert.equal((await read()).workers[0].state, "running");
+  worker.activity = "done";
+  assert.equal((await read()).workers[0].state, "idle");
+  worker.pendingQuestion = true;
+  assert.equal((await read()).workers[0].state, "coordinator");
+});
+
+test("unmatched, stale or terminal workers cannot turn an idle row into background work", async () => {
+  const { read, workers, dock } = fixture();
+  const row = { kind: "worker", dispatchId: "a", state: "idle", startedAt: 1 };
+  dock.push(row);
+  const live = {
+    dispatchId: "a",
+    state: "working",
+    activity: "working",
+    backgroundWait: { since: 100, commands: [] },
+    liveness: "live",
+  };
+  for (const changed of [
+    { dispatchId: "x" },
+    { liveness: "exited" },
+    { liveness: "unverifiable" },
+    { state: "completed" },
+    { settledAt: 123 },
+  ]) {
+    workers[0] = { ...live, ...changed };
+    assert.equal((await read()).workers[0].state, "idle");
+  }
+  workers[0] = live;
+  for (const state of [
+    "stopping",
+    "failed",
+    "needs-you",
+    "waiting",
+    "unexpected",
+    "unavailable",
+  ]) {
+    row.state = state;
+    assert.equal((await read()).workers[0].state, state);
+  }
+});

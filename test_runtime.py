@@ -376,3 +376,44 @@ class RuntimeTest(unittest.TestCase):
                 {"limit": "10:50am (America/Los_Angeles)", "now": 1797268561000}
             ),
         )
+
+    def test_idle_agent_with_background_work_counts_until_it_finishes(self):
+        bg = dict(
+            id="bg",
+            title="older",
+            state="background",
+            agent="demo",
+            start=10000,
+            stop=True,
+        )
+        other = dict(
+            id="fg",
+            title="newer",
+            state="running",
+            agent="demo",
+            start=60000,
+            stop=True,
+        )
+        self.s.update(
+            running=False,
+            working=False,
+            outcome="success",
+            end=19000,
+            workers=[other, bg],
+        )
+        heartbeat = live.cards.heartbeat("test", self.s)
+        self.assertIn("后台执行中 · 6m 50s", str(heartbeat.elements))
+        self.assertNotIn("older", str(heartbeat.elements))
+        for detail in (True, False):
+            view = live.cards.overview("test", self.s, detail)
+            self.assertIn("活跃 2 / 2", str(view.elements))
+            self.assertIn("older · 后台执行中 · 6m 50s", str(view.elements[2]))
+            self.assertNotIn("空闲", str(view.elements))
+            if detail:
+                self.assertEqual(
+                    view.actions["a0"]["execute"]["target"]["dispatch"], "bg"
+                )
+        bg["state"] = "idle"
+        rest = live.cards.overview("test", self.s)
+        self.assertIn("活跃 1 / 2", str(rest.elements))
+        self.assertIn("最长运行 6m 00s", str(rest.elements))

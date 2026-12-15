@@ -76,6 +76,7 @@ def identity(s):
 def active_worker(worker):
     return worker["state"] in (
         "running",
+        "background",
         "starting",
         "waiting",
         "saving",
@@ -225,6 +226,8 @@ def overview(name, s, detail=False):
             "starting": "启动中",
             "waiting": "等待中",
             "idle": "空闲",
+            "background": BACKGROUND,
+            "coordinator": "等待协调者",
             "needs-you": "待确认",
             "saving": "保存中",
             "stopping": "停止中",

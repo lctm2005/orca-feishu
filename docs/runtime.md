@@ -14,7 +14,7 @@ The optional paired client runs on the same Linux machine as Orca. It uses the p
 
 | Input | Behavior |
 | --- | --- |
-| `/status` | An on-demand snapshot of the current Home Chat, elapsed time, workers, pending requests and queue. The automatic line and this snapshot share the same clock. While the Home Chat is running, they time its current turn. When only background work remains, they time the oldest active worker. Active workers appear first, longest running first. Idle workers do not count toward elapsed time. The snapshot is independent of the live message. |
+| `/status` | An on-demand snapshot of the current Home Chat, elapsed time, workers, pending requests and queue. The automatic line and this snapshot share the same clock. While the Home Chat is running, they time its current turn. When only background work remains, they time the oldest active worker. Active workers appear first, longest running first. When a live, open dispatch reports background work, its timer continues even if the agent itself is idle. A genuinely idle worker does not count toward elapsed time. The snapshot is independent of the live message. |
 | `/stop` | Choose the current turn or a specific stoppable worker. A single stop takes effect with one tap. The combined operation lists its targets before confirmation. |
 | `/queue`, `/cancel` | Inspect the queue and select a waiting message to withdraw. Protected system and collaboration messages have no withdraw button. |
 | `/steer text` | Add the argument to a running chat using Orca's send-now behavior. Availability depends on the agent. A turn can end between the active check and delivery. |

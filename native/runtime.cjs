@@ -237,6 +237,23 @@ function describe(p) {
     now: p.hostNow || Date.now(),
   };
 }
+// The dock reports agent activity. After a turn ends it can be idle while
+// the same live dispatch is waiting for commands it started in the background.
+function workerState(row, worker) {
+  if (
+    row.state !== "idle" ||
+    row.settlement != null ||
+    !worker ||
+    worker.state !== "working" ||
+    worker.liveness !== "live" ||
+    worker.settledAt != null
+  )
+    return row.state;
+  if (worker.pendingQuestion) return "coordinator";
+  if (worker.backgroundWait) return "background";
+  return worker.activity === "working" ? "running" : row.state;
+}
+
 async function workers(call, sid) {
   const [dock, workers] = await Promise.all([
     call("orchestration.workerDockRead", {
@@ -255,7 +272,7 @@ async function workers(call, sid) {
         id: r.dispatchId,
         agent: r.agent || w?.agent,
         title: r.title || r.name,
-        state: r.state,
+        state: workerState(r, w),
         start: r.startedAt,
         updated: r.changedAt,
         stop:
