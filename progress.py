@@ -8,6 +8,7 @@ import time
 import visible
 
 POLL = 1.2
+ACTIVE_POLL = 0.55
 HEARTBEAT = 10
 TOOLS = {
     "bash": "命令",
@@ -51,48 +52,86 @@ def preview(text):
     return ("…" if len(text) > 900 else "") + text[-900:]
 
 
+# The field is a human-facing tool label. Reject anything that resembles a
+# credential, path, URL, script or a pasted command before it reaches the DM.
+UNSAFE_LABEL = re.compile(
+    r"(?i)password|passwd|(?:api|access|private|secret)[ _-]?key|secret|token|bearer"
+    r"|authorization|cookie|credential|密钥|密码|令牌|私钥|口令|凭据"
+    r"|https?:|://|@|[\\/|;&$\x60<>=\x00-\x1f]|\s--?\w|^-\w|[a-z0-9_+-]{24,}"
+    r"|\b(?:cli_|ou_|om_|oc_|sk-|ghp_|github_pat_)[a-z0-9_-]+"
+)
+GIT_ACTIONS = {
+    "status": "查看 Git 状态",
+    "diff": "比较代码变更",
+    "log": "查看提交历史",
+    "show": "查看 Git 提交",
+    "branch": "检查分支",
+    "fetch": "获取远端更新",
+}
+ITEM_STATES = {
+    "planned": "已列入计划",
+    "working": "执行中",
+    "in_progress": "执行中",
+    "needs_you": "等待你处理",
+    "waiting": "等待中",
+    "done": "已完成",
+    "canceled": "已取消",
+}
+
+
+def tool_label(row):
+    """Use the tool's own short description, never an arbitrary command line."""
+    description = row["description"]
+    if isinstance(description, str):
+        description = description.strip()
+        if 0 < len(description) <= 160 and not UNSAFE_LABEL.search(description):
+            return description
+    name = (row["tool"] or "").lower()
+    label = TOOLS.get(name, "执行工具")
+    if label != "命令":
+        return label
+    words = str(row["program"] or "").split()
+    program = words[0] if words else ""
+    if program == "git" and len(words) > 1 and words[1] in GIT_ACTIONS:
+        return GIT_ACTIONS[words[1]]
+    if program in PROGRAMS:
+        if program in ("rg", "grep", "cat", "head", "ls", "pwd"):
+            return PROGRAMS[program]
+        return "运行 " + PROGRAMS[program]
+    return "执行终端命令"
+
+
 def activity(rows):
-    """Group adjacent tool calls into at most three short, safe activity rows."""
-    groups = []
+    """Render individual actions in order. Preserve running and failed states."""
+    lines = []
     for row in rows:
-        if row["kind"] == "message":
+        kind = row["kind"]
+        if kind == "message":
             continue
-        name = (row["tool"] or "").lower()
-        label = "子任务" if row["kind"] == "agent-start" else TOOLS.get(name, "工具")
-        if not groups or groups[-1][0] != label:
-            if len(groups) >= 3:
-                break
-            groups.append((label, [], set()))
-        groups[-1][1].append(row["lifecycle_state"])
-        if label == "命令":
-            word = re.match(r"^\s*([A-Za-z0-9_-]+)(?:\s|$)", str(row["program"] or ""))
-            if word and word[1] in PROGRAMS:
-                groups[-1][2].add(PROGRAMS[word[1]])
-    out = []
-    for label, states, programs in reversed(groups):
-        active = any(
-            x in ("running", "pending", "started", "in_progress") for x in states
-        )
-        failed = states.count("failed")
-        mark = (
-            "◌"
-            if active
-            else "!"
-            if failed
-            else "✓"
-            if all(x == "completed" for x in states)
-            else "·"
-        )
-        if label == "命令":
-            name = ("正在执行" if active else "已调用") + f" {len(states)} 条命令"
+        if kind == "bot-item-note":
+            number = row["number"]
+            status = ITEM_STATES.get(row["status"])
+            if not status or type(number) is not int:
+                continue
+            lines.append(f"·  事项 #{number} · {status}")
+        elif kind == "agent-start":
+            lines.append("↗  启动子任务")
         else:
-            name = label + (f" × {len(states)}" if len(states) > 1 else "")
-        if programs:
-            name += " · " + "、".join(sorted(programs)[:3])
-        if failed:
-            name += f" · {failed} 次失败"
-        out.append(mark + "  " + name)
-    return out
+            state = row["lifecycle_state"]
+            mark = {
+                "completed": "✓",
+                "failed": "✕  失败 ·",
+                "cancelled": "已取消 ·",
+                "interrupted": "已中断 ·",
+                "running": "◌",
+                "in_progress": "◌",
+                "pending": "等待 ·",
+                "started": "◌",
+            }.get(state, "·")
+            lines.append(f"{mark}  {tool_label(row)}")
+        if len(lines) == 5:
+            break
+    return list(reversed(lines))
 
 
 def assistant_text(db, sid, epoch, row):
@@ -164,24 +203,37 @@ def read(stream):
                  json_extract(payload_json,'$.observedAt') AS at_ms,
                  CASE WHEN kind='tool-call' THEN json_extract(payload_json,'$.body.name') END AS tool,
                  CASE WHEN kind='tool-call' THEN substr(json_extract(payload_json,'$.body.input.command'),1,40) END AS program,
+                 CASE WHEN kind='tool-call' THEN substr(json_extract(payload_json,'$.body.input.description'),1,161) END AS description,
+                 CASE WHEN kind='bot-item-note' THEN json_extract(payload_json,'$.body.entries[0].number') END AS number,
+                 CASE WHEN kind='bot-item-note' THEN json_extract(payload_json,'$.body.entries[0].status') END AS status,
                  CASE WHEN kind='message' THEN payload_json END AS payload_json
                FROM journal_items WHERE session_id=? AND epoch=? AND ordinal>? AND turn_item_id=?
                AND root=1 AND hidden=0 AND subagent_row=0
                AND (kind IN ('tool-call','agent-start') OR
+                    (kind='bot-item-note' AND json_extract(payload_json,'$.body.by')='bot') OR
                     (kind='message' AND message_role='assistant' AND assistant_prose=1 AND command_entry=0))
                ORDER BY ordinal DESC LIMIT 64""",
             (sid, epoch, row["ordinal"], row["item_id"]),
         ).fetchall()
-        text = next(
-            (
-                r
-                for r in rows
-                if r["kind"] == "message" and r["ordinal"] > stream["cursor"]
-            ),
-            None,
-        )
-        if text and text["payload_json"]:
-            frame["draft"] = preview(assistant_text(db, sid, epoch, text))
+        # Combine the still-unsent prose in this turn. Never replay the part
+        # preceding a freshly connected stream or move the final sender cursor.
+        fragments = []
+        remaining = 900
+        for r in rows:
+            if (
+                r["kind"] != "message"
+                or not r["payload_json"]
+                or r["ordinal"] <= stream["cursor"]
+            ):
+                continue
+            part = preview(assistant_text(db, sid, epoch, r))
+            if part:
+                fragments.append(part)
+                remaining -= len(part)
+                if remaining <= 0:
+                    break
+        if fragments:
+            frame["draft"] = preview("\n\n".join(reversed(fragments)))
     if rows:
         frame["last"] = max(start, max(r["at_ms"] or 0 for r in rows))
     frame["activity"] = activity(rows)

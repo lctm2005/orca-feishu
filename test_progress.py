@@ -118,7 +118,8 @@ class Streaming(unittest.TestCase):
             ),
         )
         self.tick(14)
-        self.assertIn("2 条命令", str(self.events[-1]))
+        self.assertNotIn("条命令", str(self.events[-1]))
+        self.assertIn("查看 Git 状态", str(self.events[-1]))
         self.assertIn("Python", str(self.events[-1]))
         self.assistant(5, "试算")
         self.tick(16)
@@ -234,3 +235,112 @@ class Streaming(unittest.TestCase):
         self.assertEqual(
             [k for k, _ in self.events], ["send", "om_flow", "om_flow", "om_flow"]
         )
+
+    def test_each_action_and_item_change_visible_before_first_answer(self):
+        self.put(
+            3,
+            dict(
+                kind="tool-call",
+                name="Bash",
+                state="completed",
+                input={
+                    "command": "TOKEN=private python3 /private/task.py",
+                    "description": "检查重复任务并预演认领",
+                },
+            ),
+        )
+        self.tick(10)
+        self.assertIn("检查重复任务并预演认领", str(self.events[-1]))
+        self.put(
+            4,
+            dict(
+                kind="tool-call",
+                name="Bash",
+                state="running",
+                input={"command": "run --password private", "description": "创建事项"},
+            ),
+        )
+        self.tick(10.65)
+        card = str(self.events[-1])
+        self.assertLess(card.index("✓  检查重复任务"), card.index("◌  创建事项"))
+        self.put(
+            5,
+            dict(
+                kind="bot-item-note",
+                by="bot",
+                entries=[dict(number=11, status="working", title="private")],
+            ),
+        )
+        self.tick(11.3)
+        self.assertIn("事项 #11 · 执行中", str(self.events[-1]))
+        self.assertNotIn("private", str(self.events))
+        self.assertNotIn("条命令", str(self.events))
+        self.assertEqual([r[0] for r in self.events], ["send", "om_flow", "om_flow"])
+
+    def test_labels_never_copy_arguments_or_hidden_tools(self):
+        for n, label in enumerate(
+            (
+                "查看 /private/config",
+                "token: private",
+                "调用 https://private",
+                "运行 --key private",
+            ),
+            3,
+        ):
+            self.put(
+                n,
+                dict(
+                    kind="tool-call",
+                    name="shell",
+                    state="failed",
+                    input={"command": "git diff --private", "description": label},
+                ),
+            )
+        self.put(
+            7,
+            dict(kind="tool-call", name="Bash", input={"description": "private"}),
+            hidden=1,
+        )
+        self.put(
+            8,
+            dict(kind="tool-call", name="Bash", input={"description": "private"}),
+            subagent=1,
+        )
+        self.tick(10)
+        self.assertNotIn("private", str(self.events))
+        self.assertIn("失败 ·  比较代码变更", str(self.events))
+
+    def test_new_visible_prose_leads_card_while_streaming(self):
+        self.put(
+            3,
+            dict(
+                kind="tool-call",
+                name="Bash",
+                state="completed",
+                input={"description": "读取配置"},
+            ),
+        )
+        self.assistant(4, "第一段")
+        self.tick(10)
+        self.assistant(5, "第二段")
+        self.tick(10.6)
+        card = str(self.events[-1])
+        self.assertLess(card.index("第一段"), card.index("第二段"))
+        self.assertLess(card.index("第二段"), card.index("读取配置"))
+        self.assertEqual(len(self.events), 2)
+        self.assertEqual(self.a.get("stream"), self.binding)
+        self.assertNotIn("第一段", str(progress.read(dict(self.binding, cursor=4))))
+
+    def test_only_five_recent_changes_without_collapsing_repeated_tools(self):
+        for i in range(3, 11):
+            self.put(
+                i,
+                dict(
+                    kind="tool-call",
+                    name="Bash",
+                    state="completed",
+                    input={"description": f"操作 {i}"},
+                ),
+            )
+        frame = progress.read(self.binding)
+        self.assertEqual(frame["activity"], [f"✓  操作 {i}" for i in range(6, 11)])

@@ -137,6 +137,21 @@ class Live:
             mid = prev.get("mid")
         if not busy and not force and not mid:
             return
+        # Immediate status requests use the same preview as background updates.
+        if force and s["running"] and sid == a.home and "activity" not in s:
+            stream = a.get("stream")
+            if stream and stream.get("chat") == sid:
+                try:
+                    local = progress.read(stream)
+                    if (
+                        local
+                        and local["epoch"] == s["epoch"]
+                        and local["turn"] == turn
+                        and local["running"]
+                    ):
+                        s = progress.merge(local, s)
+                except (LookupError, ValueError, TypeError, sqlite3.Error):
+                    pass
         # Changes to tool state or visible prose update the card quickly. If only
         # elapsed time changes, keep the card alive without a patch every second.
         v = cards.overview(a.name, s)
@@ -155,7 +170,11 @@ class Live:
         )
         if same and shape == prev.get("shape") and not force:
             return
-        interval = progress.HEARTBEAT if prev.get("activity") == activity else 1.0
+        interval = (
+            progress.HEARTBEAT
+            if prev.get("activity") == activity
+            else progress.ACTIVE_POLL
+        )
         if mid and not force and time.time() - prev.get("at", 0) < interval and busy:
             return
         if mid and a.get("card:" + mid, {}).get("view") != "status":
@@ -266,6 +285,8 @@ class Live:
                 self.summary(a.home, self.snapshot)
             return
         frame = progress.merge(local, self.snapshot)
+        if frame["running"]:
+            self.sample_at = now + progress.ACTIVE_POLL
         if not (
             frame["running"]
             or frame["working"]

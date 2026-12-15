@@ -171,12 +171,12 @@ def overview(name, s, detail=False):
     )
     if s.get("limit") and not active:
         v.elements.append(plain(reset_label(s)))
+    if s.get("draft") and active:
+        v.elements.append(plain(s["draft"]))
     if s.get("activity") and active:
         v.elements.append(plain("\n".join(s["activity"])))
     elif s.get("tool") and active:
         v.elements.append(plain("最近工具　" + s["tool"]))
-    if s.get("draft") and active:
-        v.elements.append(plain(s["draft"]))
     if s["prompts"]:
         v.elements.append(plain(f"待处理请求 {len(s['prompts'])} 项"))
     workers = s.get("workers", [])
