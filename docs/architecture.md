@@ -2,6 +2,10 @@
 
 ```mermaid
 flowchart LR
+  Group[Owner mention in internal group] -->|opt in| SDK
+  R -->|verified mention| Chat
+  Chat -->|tagged result| Gate[Receipt and journal checks]
+  Gate -->|reply to original message| Group
   DM[Feishu owner DM] -->|WebSocket| SDK[Node SDK]
   SDK -->|durable inbox| R{Python router}
   R -->|ordinary message| Chat[Orca Home Chat]

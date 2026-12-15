@@ -13,9 +13,12 @@ function accept(c, e, type) {
   let payload, id;
   if (type === "im") {
     const m = e.message;
+    const group = m?.chat_type === "group";
+    const mention = group && Array.isArray(m.mentions) &&
+      m.mentions.find(x => c.groupBot && x?.id?.open_id === c.groupBot);
     if (
       !m ||
-      m.chat_type !== "p2p" ||
+      (m.chat_type !== "p2p" && !mention) ||
       e.sender?.sender_type !== "user" ||
       !m.chat_id ||
       !m.message_id
@@ -27,9 +30,20 @@ function accept(c, e, type) {
     try {
       const raw = JSON.parse(m.content);
       if (m.message_type === "image") images.push(raw.image_key);
-      if (m.message_type === "text") text = raw.text;
+      if (m.message_type === "text") {
+        text = raw.text;
+        if (group) {
+          if (!/^@_user_\d+$/.test(mention.key)) return null;
+          const marker = new RegExp(mention.key + "(?!\\d)", "g");
+          if (typeof text !== "string" || !marker.test(text)) return null;
+          text = text.replace(marker, " ");
+        }
+      }
       if (m.message_type === "post") {
         const data = raw.zh_cn || raw.en_us || raw;
+        if (group && !data.content.some(row => row.some(x =>
+          x.tag === "at" && (x.user_id === c.groupBot ||
+            (mention.key && x.user_id === mention.key))))) return null;
         for (const row of data.content || [])
           for (const block of row)
             if (block.tag === "img") images.push(block.image_key);
@@ -49,9 +63,11 @@ function accept(c, e, type) {
     } catch {
       return null;
     }
+    if (group && (images.length || !text.trim())) return null;
     payload = {
       chat: m.chat_id,
       msg: id,
+      ...(group ? { group: true, mention: c.groupBot } : {}),
       ...(images.length ? { images } : {}),
       text: typeof text === "string" ? text.trim() : "",
       at: m.create_time,
@@ -110,7 +126,7 @@ async function start() {
       let v = accept(c, e, "im");
       if (v) {
         persist(v);
-        log("accepted DM");
+        log(v.group ? "accepted group mention" : "accepted DM");
       } else log("ignored inbound");
     },
     "card.action.trigger": async (e) => {

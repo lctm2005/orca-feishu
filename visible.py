@@ -31,6 +31,8 @@ def head(db, sid):
 
 
 def clean(text):
+    text = re.sub(r"【群答:[a-f0-9]{24}】|【/群答】", "", text)
+    text = re.sub(r"【群等:[a-f0-9]{24}:#(\d+)】", r"群任务已交给事项 #\1。", text)
     text = re.sub(
         r"</?reply-CC-[0-9a-f]+>|\[CC-[0-9a-f]{18}\]", "", text, flags=re.I
     ).strip()

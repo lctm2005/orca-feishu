@@ -20,6 +20,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 import answers
+import group_tasks
 import live
 import panel as board
 import quota
@@ -444,6 +445,30 @@ class App:
         require(req and result.get("status") != "refused")
         self.put("last", {"id": req, "time": int(time.time())})
         return self.send("补充说明已交给 Orca，等待执行回执。")
+
+    def group_info(self, chat):
+        return post("im/v1/chats/" + chat, None, self.auth(), "GET")["data"]
+
+    def group_receipt(self, request):
+        p = subprocess.run(
+            [str(CLI), "agent", "wait", request, "--timeout", "1", "--json"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=6,
+        )
+        reply = json.loads(p.stdout)
+        return reply.get("result") or {}
+
+    def group_reply(self, mid, content, key):
+        require(re.fullmatch(r"om_[A-Za-z0-9_-]+", mid))
+        post(
+            "im/v1/messages/" + mid + "/reply",
+            dict(
+                content=encode(content), msg_type="post", reply_in_thread=True, uuid=key
+            ),
+            self.auth(),
+        )
+        log("group result replied")
 
     def acknowledge(self, event):
         mid = event.get("msg", "")
@@ -935,6 +960,8 @@ class App:
             and e.get("tenant")
             and re.fullmatch(r"oc_[\w-]+", e.get("chat", ""))
         )
+        if e.get("group"):
+            return group_tasks.receive(self, e)
         binding = {k: e[k] for k in ("chat", "owner", "tenant", "app")}
         prior = self.get("dm")
         require(prior is None or prior == binding)
@@ -1118,6 +1145,7 @@ class App:
         self.verify(True)
         bot = post("bot/v3/info", None, self.auth(), "GET")["bot"]
         require(bot["open_id"] != self.owner and bot.get("activate_status") == 2)
+        self.group_bot = bot["open_id"] if group_tasks.enabled() else None
         self.put("identity", self.identity)
         log("app verified")
         proc = subprocess.Popen(
@@ -1125,7 +1153,12 @@ class App:
         )
         proc.stdin.write(
             encode(
-                {"appId": self.app, "secret": self.secret, "owner": self.owner}
+                {
+                    "appId": self.app,
+                    "secret": self.secret,
+                    "owner": self.owner,
+                    "groupBot": self.group_bot,
+                }
             ).encode()
         )
         proc.stdin.close()
@@ -1134,6 +1167,11 @@ class App:
                 self.drain()
             except Exception as e:
                 log("event queue error", type(e).__name__)
+            try:
+                group_tasks.poll(self)
+            except Exception as err:
+                self.next_group_check = time.time() + 25
+                log("group result check deferred", type(err).__name__)
             if time.time() >= self.nextpoll:
                 self.nextpoll = time.time() + 4
                 try:

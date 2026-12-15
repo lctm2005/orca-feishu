@@ -8,6 +8,7 @@ A self-hosted Feishu companion for one Orca Bot. Follow a Home Chat from a priva
 
 | 在飞书里做什么 | 实际效果 |
 | --- | --- |
+| 在同租户内部群 @ 机器人（[可选](docs/groups.md)） | 仅本人可派工，沿用 Home Chat，核对归属后在原话题回复 |
 | 私聊发送普通文字 | 转交给绑定的 Home Chat，可能触发实际任务 |
 | `/panel` 或 `/help` | 只展示事项面板或命令帮助，保持当前跟随状态 |
 | `/needs`、`/active`、`/closed 2`、`/item 42` | 查看事项，默认只预览。启用[原生答题](docs/native-answers.md)后点一次即可提交 |
@@ -64,6 +65,6 @@ Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapte
 
 ## Limits
 
-Send `/connect` to follow new replies from the current Home Chat position. A first ordinary DM also starts following. Browsing the panel leaves this setting unchanged. After `/detach`, only `/connect` resumes forwarding. Repeating `/connect` while connected keeps the existing cursor. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Group chats and arbitrary file transfers are outside this release. [Native item answers](docs/native-answers.md) require owner pairing. [Live controls, approval cards and screenshots](docs/runtime.md) also require the runtime opt-in marker.
+Send `/connect` to follow new replies from the current Home Chat position. A first ordinary DM also starts following. Browsing the panel leaves this setting unchanged. After `/detach`, only `/connect` resumes forwarding. Repeating `/connect` while connected keeps the existing cursor. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Owner mentions in internal groups require [separate opt-in](docs/groups.md). Arbitrary file transfers are unsupported. [Native item answers](docs/native-answers.md) require owner pairing. [Live controls, approval cards and screenshots](docs/runtime.md) also require the runtime opt-in marker.
 
 Check [setup failures](docs/architecture.md#diagnostics), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md).

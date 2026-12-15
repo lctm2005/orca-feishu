@@ -19,3 +19,5 @@ answer.link
 native/orca-api.cjs
 
 runtime.enabled
+
+groups.enabled
