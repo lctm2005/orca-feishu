@@ -137,8 +137,8 @@ class Live:
             mid = prev.get("mid")
         if not busy and not force and not mid:
             return
-        # Immediate status requests use the same preview as background updates.
-        if force and s["running"] and sid == a.home and "activity" not in s:
+        # Include visible prose on the first update after a new message.
+        if force and s["running"] and sid == a.home and "draft" not in s:
             stream = a.get("stream")
             if stream and stream.get("chat") == sid:
                 try:
@@ -152,22 +152,10 @@ class Live:
                         s = progress.merge(local, s)
                 except (LookupError, ValueError, TypeError, sqlite3.Error):
                     pass
-        # Changes to tool state or visible prose update the card quickly. If only
-        # elapsed time changes, keep the card alive without a patch every second.
-        v = cards.overview(a.name, s)
-        shape = fingerprint([v.title, v.elements, v.actions])
-        activity = fingerprint(
-            [
-                v.title,
-                s.get("activity"),
-                s.get("draft"),
-                s.get("tool"),
-                s.get("toolState"),
-                s.get("workers"),
-                s.get("queue"),
-                v.actions,
-            ]
-        )
+        # Only visible text or a phase change should bypass the heartbeat interval.
+        v = cards.heartbeat(a.name, s)
+        shape = fingerprint([v.title, v.elements])
+        activity = fingerprint([v.title, s.get("draft"), s.get("limit")])
         if same and shape == prev.get("shape") and not force:
             return
         interval = (
@@ -358,8 +346,6 @@ class Live:
             if cmd.view == "status":
                 if a.get("stream"):
                     self.prompts(a.home, s, manual=True)
-                    if s["running"] or s["queue"] or cards.workers_active(s):
-                        return self.summary(a.home, s, True)
                 return self.put_card(a.home, cards.overview(a.name, s), kind="menu")
             v = (
                 cards.overview(a.name, s, True)

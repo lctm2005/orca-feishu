@@ -1,4 +1,4 @@
-"""Read-only progress for one pinned Home Chat. Never publish command arguments."""
+"""Sample visible Home Chat prose and activity times without reading tool details."""
 
 import contextlib
 import json
@@ -9,38 +9,7 @@ import visible
 
 POLL = 1.2
 ACTIVE_POLL = 0.55
-HEARTBEAT = 10
-TOOLS = {
-    "bash": "命令",
-    "shell": "命令",
-    "exec_command": "命令",
-    "read": "读取文件",
-    "read_file": "读取文件",
-    "write": "写入文件",
-    "edit": "编辑文件",
-    "apply_patch": "编辑文件",
-    "grep": "搜索",
-    "glob": "查找文件",
-    "websearch": "联网搜索",
-    "webfetch": "读取网页",
-    "task": "子任务",
-    "agent": "子任务",
-}
-PROGRAMS = {
-    "python": "Python",
-    "python3": "Python",
-    "git": "Git",
-    "node": "Node.js",
-    "npm": "npm",
-    "go": "Go",
-    "pytest": "pytest",
-    "rg": "搜索",
-    "grep": "搜索",
-    "cat": "读取文件",
-    "head": "读取文件",
-    "ls": "列出文件",
-    "pwd": "查看目录",
-}
+HEARTBEAT = 3
 
 
 def preview(text):
@@ -50,88 +19,6 @@ def preview(text):
     text = re.sub(r"\[([^\]\n]+)\]\([^\n)]*\)", r"\1", text)
     text = re.sub(r"(?m)^#{1,6} +|[*]{2}|\x60{1,3}", "", text).strip()
     return ("…" if len(text) > 900 else "") + text[-900:]
-
-
-# The field is a human-facing tool label. Reject anything that resembles a
-# credential, path, URL, script or a pasted command before it reaches the DM.
-UNSAFE_LABEL = re.compile(
-    r"(?i)password|passwd|(?:api|access|private|secret)[ _-]?key|secret|token|bearer"
-    r"|authorization|cookie|credential|密钥|密码|令牌|私钥|口令|凭据"
-    r"|https?:|://|@|[\\/|;&$\x60<>=\x00-\x1f]|\s--?\w|^-\w|[a-z0-9_+-]{24,}"
-    r"|\b(?:cli_|ou_|om_|oc_|sk-|ghp_|github_pat_)[a-z0-9_-]+"
-)
-GIT_ACTIONS = {
-    "status": "查看 Git 状态",
-    "diff": "比较代码变更",
-    "log": "查看提交历史",
-    "show": "查看 Git 提交",
-    "branch": "检查分支",
-    "fetch": "获取远端更新",
-}
-ITEM_STATES = {
-    "planned": "已列入计划",
-    "working": "执行中",
-    "in_progress": "执行中",
-    "needs_you": "等待你处理",
-    "waiting": "等待中",
-    "done": "已完成",
-    "canceled": "已取消",
-}
-
-
-def tool_label(row):
-    """Use the tool's own short description, never an arbitrary command line."""
-    description = row["description"]
-    if isinstance(description, str):
-        description = description.strip()
-        if 0 < len(description) <= 160 and not UNSAFE_LABEL.search(description):
-            return description
-    name = (row["tool"] or "").lower()
-    label = TOOLS.get(name, "执行工具")
-    if label != "命令":
-        return label
-    words = str(row["program"] or "").split()
-    program = words[0] if words else ""
-    if program == "git" and len(words) > 1 and words[1] in GIT_ACTIONS:
-        return GIT_ACTIONS[words[1]]
-    if program in PROGRAMS:
-        if program in ("rg", "grep", "cat", "head", "ls", "pwd"):
-            return PROGRAMS[program]
-        return "运行 " + PROGRAMS[program]
-    return "执行终端命令"
-
-
-def activity(rows):
-    """Render individual actions in order. Preserve running and failed states."""
-    lines = []
-    for row in rows:
-        kind = row["kind"]
-        if kind == "message":
-            continue
-        if kind == "bot-item-note":
-            number = row["number"]
-            status = ITEM_STATES.get(row["status"])
-            if not status or type(number) is not int:
-                continue
-            lines.append(f"·  事项 #{number} · {status}")
-        elif kind == "agent-start":
-            lines.append("↗  启动子任务")
-        else:
-            state = row["lifecycle_state"]
-            mark = {
-                "completed": "✓",
-                "failed": "✕  失败 ·",
-                "cancelled": "已取消 ·",
-                "interrupted": "已中断 ·",
-                "running": "◌",
-                "in_progress": "◌",
-                "pending": "等待 ·",
-                "started": "◌",
-            }.get(state, "·")
-            lines.append(f"{mark}  {tool_label(row)}")
-        if len(lines) == 5:
-            break
-    return list(reversed(lines))
 
 
 def assistant_text(db, sid, epoch, row):
@@ -199,13 +86,8 @@ def read(stream):
             return frame
         # Exclude user messages, hidden blocks, reasoning, tool output and subagent rows.
         rows = db.execute(
-            """SELECT ordinal,item_id,revision,kind,lifecycle_state,
+            """SELECT ordinal,item_id,revision,kind,
                  json_extract(payload_json,'$.observedAt') AS at_ms,
-                 CASE WHEN kind='tool-call' THEN json_extract(payload_json,'$.body.name') END AS tool,
-                 CASE WHEN kind='tool-call' THEN substr(json_extract(payload_json,'$.body.input.command'),1,40) END AS program,
-                 CASE WHEN kind='tool-call' THEN substr(json_extract(payload_json,'$.body.input.description'),1,161) END AS description,
-                 CASE WHEN kind='bot-item-note' THEN json_extract(payload_json,'$.body.entries[0].number') END AS number,
-                 CASE WHEN kind='bot-item-note' THEN json_extract(payload_json,'$.body.entries[0].status') END AS status,
                  CASE WHEN kind='message' THEN payload_json END AS payload_json
                FROM journal_items WHERE session_id=? AND epoch=? AND ordinal>? AND turn_item_id=?
                AND root=1 AND hidden=0 AND subagent_row=0
@@ -236,7 +118,6 @@ def read(stream):
             frame["draft"] = preview("\n\n".join(reversed(fragments)))
     if rows:
         frame["last"] = max(start, max(r["at_ms"] or 0 for r in rows))
-    frame["activity"] = activity(rows)
     return frame
 
 
@@ -249,7 +130,6 @@ def merge(frame, snapshot):
     result = dict(snapshot, now=frame["now"])
     if frame["running"]:
         result.update(
-            activity=frame.get("activity", []),
             draft=frame.get("draft", ""),
             last=max(frame["last"], snapshot.get("last") or 0),
         )

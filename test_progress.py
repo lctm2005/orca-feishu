@@ -119,8 +119,8 @@ class Streaming(unittest.TestCase):
         )
         self.tick(14)
         self.assertNotIn("条命令", str(self.events[-1]))
-        self.assertIn("查看 Git 状态", str(self.events[-1]))
-        self.assertIn("Python", str(self.events[-1]))
+        self.assertNotIn("Git", str(self.events[-1]))
+        self.assertNotIn("Python", str(self.events[-1]))
         self.assistant(5, "试算")
         self.tick(16)
         self.assertIn("试算", str(self.events[-1]))
@@ -179,7 +179,7 @@ class Streaming(unittest.TestCase):
         frame = progress.read(self.binding)
         self.engine.read = Mock(return_value=dict(frame, readonly=False, fence=1))
         self.tick(10)
-        self.assertIn("停止本轮", str(self.events[-1]))
+        self.assertNotIn("停止本轮", str(self.events[-1]))
         ref = self.a.get("card:om_flow")["ref"]
         self.assistant(3, "继续")
         self.tick(12)
@@ -226,7 +226,8 @@ class Streaming(unittest.TestCase):
         self.tick(10)
         self.turn("completed")
         self.tick(12)
-        self.assertIn("子任务仍在运行", str(self.events[-1]))
+        self.assertIn("后台执行中", str(self.events[-1]))
+        self.assertNotIn("检查", str(self.events[-1]))
         self.assertIn("执行中 · 9s", str(self.events[-1]))
         self.tick(23)
         self.assertIn("执行中 · 20s", str(self.events[-1]))
@@ -236,81 +237,66 @@ class Streaming(unittest.TestCase):
             [k for k, _ in self.events], ["send", "om_flow", "om_flow", "om_flow"]
         )
 
-    def test_each_action_and_item_change_visible_before_first_answer(self):
+    def test_one_line_on_a_timer_not_per_tool_event(self):
+        self.tick(10)
+        first = self.events[-1][1]
         self.put(
             3,
-            dict(
-                kind="tool-call",
-                name="Bash",
-                state="completed",
-                input={
-                    "command": "TOKEN=private python3 /private/task.py",
-                    "description": "检查重复任务并预演认领",
-                },
-            ),
-        )
-        self.tick(10)
-        self.assertIn("检查重复任务并预演认领", str(self.events[-1]))
-        self.put(
-            4,
             dict(
                 kind="tool-call",
                 name="Bash",
                 state="running",
-                input={"command": "run --password private", "description": "创建事项"},
+                input={"command": "private", "description": "检查重复任务"},
             ),
         )
-        self.tick(10.65)
-        card = str(self.events[-1])
-        self.assertLess(card.index("✓  检查重复任务"), card.index("◌  创建事项"))
+        self.tick(10.7)
         self.put(
-            5,
+            4,
             dict(
                 kind="bot-item-note",
                 by="bot",
-                entries=[dict(number=11, status="working", title="private")],
+                entries=[{"number": 11, "status": "working"}],
             ),
         )
-        self.tick(11.3)
-        self.assertIn("事项 #11 · 执行中", str(self.events[-1]))
-        self.assertNotIn("private", str(self.events))
-        self.assertNotIn("条命令", str(self.events))
-        self.assertEqual([r[0] for r in self.events], ["send", "om_flow", "om_flow"])
+        self.tick(11.4)
+        self.assertEqual(len(self.events), 1)
+        self.tick(13.2)
+        self.assertEqual([x[0] for x in self.events], ["send", "om_flow"])
+        second = self.events[-1][1]
+        for card in (first, second):
+            self.assertNotIn("header", card)
+            self.assertTrue(card["config"]["update_multi"])
+            (line,) = card["body"]["elements"]
+            self.assertEqual(line["tag"], "div")
+            self.assertNotIn("\n", line["text"]["content"])
+            self.assertIn("执行中", line["text"]["content"])
+            for hidden in (
+                "检查重复任务",
+                "private",
+                "Bash",
+                "事项",
+                "条命令",
+                "最近活动",
+                "工具",
+                "子任务",
+                "停止本轮",
+            ):
+                self.assertNotIn(hidden, str(card))
+        self.assertIn("8s", str(first))
+        self.assertIn("11s", str(second))
+        self.assertNotEqual(
+            first["body"]["elements"][0]["text"]["content"][0],
+            second["body"]["elements"][0]["text"]["content"][0],
+        )
 
-    def test_labels_never_copy_arguments_or_hidden_tools(self):
-        for n, label in enumerate(
-            (
-                "查看 /private/config",
-                "token: private",
-                "调用 https://private",
-                "运行 --key private",
-            ),
-            3,
-        ):
-            self.put(
-                n,
-                dict(
-                    kind="tool-call",
-                    name="shell",
-                    state="failed",
-                    input={"command": "git diff --private", "description": label},
-                ),
-            )
-        self.put(
-            7,
-            dict(kind="tool-call", name="Bash", input={"description": "private"}),
-            hidden=1,
-        )
-        self.put(
-            8,
-            dict(kind="tool-call", name="Bash", input={"description": "private"}),
-            subagent=1,
-        )
+    def test_inactivity_replaces_spinner(self):
         self.tick(10)
-        self.assertNotIn("private", str(self.events))
-        self.assertIn("失败 ·  比较代码变更", str(self.events))
+        self.tick(310)
+        self.assertIn("5 分钟无新活动", str(self.events[-1]))
+        self.assertNotIn("执行中", str(self.events[-1]))
+        self.assertNotRegex(str(self.events[-1]), "[◐◓◑◒]")
 
-    def test_new_visible_prose_leads_card_while_streaming(self):
+    def test_visible_prose_streams_below_the_heartbeat(self):
         self.put(
             3,
             dict(
@@ -326,21 +312,51 @@ class Streaming(unittest.TestCase):
         self.tick(10.6)
         card = str(self.events[-1])
         self.assertLess(card.index("第一段"), card.index("第二段"))
-        self.assertLess(card.index("第二段"), card.index("读取配置"))
+        self.assertNotIn("读取配置", card)
+        self.assertEqual(len(self.events[-1][1]["body"]["elements"]), 2)
         self.assertEqual(len(self.events), 2)
         self.assertEqual(self.a.get("stream"), self.binding)
         self.assertNotIn("第一段", str(progress.read(dict(self.binding, cursor=4))))
 
-    def test_only_five_recent_changes_without_collapsing_repeated_tools(self):
-        for i in range(3, 11):
-            self.put(
-                i,
+    def test_worker_churn_does_not_add_rows_or_force_patches(self):
+        self.available.return_value = True
+        state = dict(
+            progress.read(self.binding),
+            readonly=False,
+            fence=1,
+            tool="Bash",
+            workers=[
                 dict(
-                    kind="tool-call",
-                    name="Bash",
-                    state="completed",
-                    input={"description": f"操作 {i}"},
+                    id="child",
+                    title="SELECT FOR UPDATE",
+                    agent="claude",
+                    state="running",
+                    start=1000,
+                    stop=True,
                 ),
-            )
-        frame = progress.read(self.binding)
-        self.assertEqual(frame["activity"], [f"✓  操作 {i}" for i in range(6, 11)])
+                dict(
+                    id="old",
+                    title="旧任务",
+                    agent="claude",
+                    state="idle",
+                    start=500,
+                    stop=False,
+                ),
+            ],
+        )
+        self.engine.read = Mock(return_value=state)
+        self.tick(10)
+        state["workers"][0]["title"] = "secret new name"
+        self.tick(10.8)
+        self.assertEqual(len(self.events), 1)
+        self.assertEqual(len(self.events[0][1]["body"]["elements"]), 1)
+        for hidden in (
+            "子任务",
+            "SELECT",
+            "claude",
+            "旧任务",
+            "Bash",
+            "查看队列",
+            "停止本轮",
+        ):
+            self.assertNotIn(hidden, str(self.events))

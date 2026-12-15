@@ -21,7 +21,8 @@ def duration(secs):
 
 
 class View:
-    def __init__(self, name, title, theme="blue"):
+    def __init__(self, name, title, theme="blue", *, compact=False):
+        self.compact = compact
         self.name = name
         self.title = title
         self.theme = theme
@@ -53,7 +54,7 @@ class View:
                     col["elements"][0]["behaviors"][0]["value"]["ref"] = ref
             if el.get("tag") == "form":
                 el["elements"][-1]["name"] = "submit_" + ref
-        return dict(
+        card = dict(
             schema="2.0",
             config={"update_multi": True, "width_mode": "default"},
             header=dict(template=self.theme, title=pt(f"{self.name} · {self.title}")),
@@ -63,6 +64,9 @@ class View:
                 "elements": self.elements,
             },
         )
+        if self.compact:
+            del card["header"]
+        return card
 
 
 def identity(s):
@@ -149,6 +153,41 @@ def worker_target(w, s):
     }
 
 
+def heartbeat(name, s):
+    """One live line per turn. Keep controls and worker names in explicit views."""
+    label, theme = state(s)
+    now = s["now"]
+    start = s.get("start")
+    active = s["running"] or s["working"]
+    if label == "子任务仍在运行":
+        label = "后台执行中"
+        active = True
+        start = min(
+            (
+                w["start"]
+                for w in s.get("workers", [])
+                if active_worker(w) and w.get("start")
+            ),
+            default=start,
+        )
+    moving = active and theme == "blue"
+    if moving:
+        mark = "◐◓◑◒"[int((now - (start or 0)) / 3000) % 4]
+    else:
+        mark = {"green": "✓", "red": "✕", "orange": "◷"}.get(theme, "·")
+    line = f"{mark}  {label}"
+    if s.get("limit") and label == "额度受限":
+        line += " · " + reset_label(s)
+    elif start and (active or s.get("end")):
+        till = now if active else s["end"]
+        line += " · " + duration((till - start) / 1000)
+    v = View(name, label, theme, compact=True)
+    v.elements.append(plain(line))
+    if s.get("draft") and s["running"]:
+        v.elements.append(plain(s["draft"]))
+    return v
+
+
 def overview(name, s, detail=False):
     title, theme = state(s)
     v = View(name, title, theme)
@@ -173,10 +212,6 @@ def overview(name, s, detail=False):
         v.elements.append(plain(reset_label(s)))
     if s.get("draft") and active:
         v.elements.append(plain(s["draft"]))
-    if s.get("activity") and active:
-        v.elements.append(plain("\n".join(s["activity"])))
-    elif s.get("tool") and active:
-        v.elements.append(plain("最近工具　" + s["tool"]))
     if s["prompts"]:
         v.elements.append(plain(f"待处理请求 {len(s['prompts'])} 项"))
     workers = s.get("workers", [])

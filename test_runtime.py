@@ -279,7 +279,12 @@ class RuntimeTest(unittest.TestCase):
             ],
         )
         self.live.summary(self.a.home, self.s, True)
-        self.assertIn("子任务仍在运行", str(self.sent))
+        self.assertIn("后台执行中", str(self.sent))
+        self.assertNotIn("small", str(self.sent))
+        self.dm_event("/status")
+        self.assertIn("small", str(self.sent[-1]))
+        self.assertIn("查看子任务", str(self.sent[-1]))
+        self.assertEqual(self.a.get("live:status:" + self.a.home)["mid"], "om_1")
         self.s["workers"] = []
         self.live.summary(self.a.home, self.s)
         self.assertIn("本轮完成", str(self.cards[-1]))

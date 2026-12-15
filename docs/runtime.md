@@ -14,7 +14,7 @@ The optional paired client runs on the same Linux machine as Orca. It uses the p
 
 | Input | Behavior |
 | --- | --- |
-| `/status` | A snapshot of the current Home Chat, recent tool name, elapsed time, worker states, pending requests and queue. A running status card is updated in place. |
+| `/status` | An on-demand snapshot of the current Home Chat, elapsed time, workers, pending requests and queue. It is separate from the automatic progress line. |
 | `/stop` | Choose the current turn or a specific stoppable worker. A single stop takes effect with one tap. The combined operation lists its targets before confirmation. |
 | `/queue`, `/cancel` | Inspect the queue and select a waiting message to withdraw. Protected system and collaboration messages have no withdraw button. |
 | `/steer text` | Add the argument to a running chat using Orca's send-now behavior. Availability depends on the agent. A turn can end between the active check and delivery. |
@@ -22,9 +22,11 @@ The optional paired client runs on the same Linux machine as Orca. It uses the p
 
 ## Streaming progress
 
-With following enabled, the bridge checks the pinned Home Chat journal about every 1.2 seconds when idle and targets 0.6 seconds during generation. Slow host reads and Feishu requests may delay updates. A running turn gets a single Feishu card. Tool activity and new visible assistant text update it in place. When only the clock changes, updates are spaced about ten seconds apart. The card puts the newest 900 characters of visible reply text above a timeline of up to five individual actions. It uses short tool descriptions where available, falling back to fixed labels when descriptions are missing or look sensitive. Raw commands, tool output, hidden messages and reasoning are excluded. Worker timers continue on the same card after the parent turn ends. The completed reply uses the usual rich message path. The progress reader never advances the final reply cursor.
+With following enabled, one line on the same message shows a rotating indicator, the current state and elapsed time. Clock-only updates target three seconds. The card omits the tool timeline, worker list and controls. Run `/status` for worker details or `/stop` for stop actions. Approval requests and questions keep their own cards.
 
-The paired client checks active work about every four seconds and idle sessions about every fifteen seconds. Short turns can finish between samples. A provider that publishes text only at the end shows elapsed time and available activity in the meantime. A five-minute inactivity warning describes a lack of visible changes and does not assert that the process is stuck. Quota reset times are estimates from provider notices. The bridge does not retry failed turns or automatically resume them.
+As visible reply text arrives, up to 900 characters appear below the line. The full reply arrives via the normal rich message path. The reader checks for activity approximately every 1.2 seconds when idle and targets 0.6 seconds during generation. Slow host reads or Feishu requests can delay updates. A provider that waits until the end to publish prose will show only the status line while working.
+
+The paired client checks active work about every four seconds and idle sessions about every fifteen seconds. After five minutes without visible activity in the current turn, a warning replaces the rotating indicator. The bridge does not retry failed turns or resume them automatically.
 
 The combined stop covers the observed Home Chat turn and the explicitly listed stoppable workers in its dock that started during the turn. It is sequential and can partially succeed. Orca may stop a worker's own helpers. Older tasks and other chats are outside the selection. Use Orca for unlisted or remote-only controls.
 
