@@ -119,6 +119,9 @@ def reset_label(s):
     return "预计恢复 " + value
 
 
+BACKGROUND = "后台执行中"
+
+
 def state(s):
     if s.get("prompts"):
         return "等待你处理", "orange"
@@ -140,7 +143,7 @@ def state(s):
     ):
         return "已中断", "grey"
     if workers_active(s):
-        return "子任务仍在运行", "blue"
+        return BACKGROUND, "blue"
     if s.get("outcome") == "success":
         return "本轮完成", "green"
     return ("本轮已结束", "grey") if s.get("turn") else ("空闲", "grey")
@@ -153,24 +156,23 @@ def worker_target(w, s):
     }
 
 
+def phase_clock(s, label):
+    """The background clock belongs to the oldest active worker, never a finished turn."""
+    if label == BACKGROUND:
+        start = min(
+            (w["start"] for w in s["workers"] if active_worker(w) and w.get("start")),
+            default=None,
+        )
+        return start, s["now"]
+    return s.get("start"), s["now"] if s["running"] or s["working"] else s.get("end")
+
+
 def heartbeat(name, s):
     """One live line per turn. Keep controls and worker names in explicit views."""
     label, theme = state(s)
     now = s["now"]
-    start = s.get("start")
-    active = s["running"] or s["working"]
-    if label == "子任务仍在运行":
-        label = "后台执行中"
-        active = True
-        start = min(
-            (
-                w["start"]
-                for w in s.get("workers", [])
-                if active_worker(w) and w.get("start")
-            ),
-            default=start,
-        )
-    moving = active and theme == "blue"
+    start, till = phase_clock(s, label)
+    moving = theme == "blue" and (s["running"] or s["working"] or label == BACKGROUND)
     if moving:
         mark = "◐◓◑◒"[int((now - (start or 0)) / 3000) % 4]
     else:
@@ -178,8 +180,7 @@ def heartbeat(name, s):
     line = f"{mark}  {label}"
     if s.get("limit") and label == "额度受限":
         line += " · " + reset_label(s)
-    elif start and (active or s.get("end")):
-        till = now if active else s["end"]
+    elif start and till:
         line += " · " + duration((till - start) / 1000)
     v = View(name, label, theme, compact=True)
     v.elements.append(plain(line))
@@ -193,11 +194,12 @@ def overview(name, s, detail=False):
     v = View(name, title, theme)
     lines = []
     active = s["running"] or s["working"]
-    if s.get("start"):
-        till = s["now"] if active else s.get("end")
-        if till:
-            label = "主会话用时 " if not active and workers_active(s) else "用时 "
-            lines.append(label + duration((till - s["start"]) / 1000))
+    start, till = phase_clock(s, title)
+    if start and till:
+        label = "最长运行 " if title == BACKGROUND else "用时 "
+        lines.append(label + duration((till - start) / 1000))
+    elif title == BACKGROUND:
+        lines.append("后台任务开始时间未知")
     if s.get("queue"):
         lines.append(f"排队 {len(s['queue'])} 条")
     if active and s.get("last"):
@@ -216,7 +218,8 @@ def overview(name, s, detail=False):
         v.elements.append(plain(f"待处理请求 {len(s['prompts'])} 项"))
     workers = s.get("workers", [])
     if workers:
-        v.elements.append(md(f"**子任务 · {len(workers)}**"))
+        count = sum(active_worker(w) for w in workers)
+        v.elements.append(md(f"**子任务 · 活跃 {count} / {len(workers)}**"))
         names = {
             "running": "执行中",
             "starting": "启动中",
@@ -229,8 +232,13 @@ def overview(name, s, detail=False):
             "unavailable": "不可用",
             "unexpected": "异常",
         }
-        # Keep active workers visible even after the parent has completed.
-        workers = sorted(workers, key=lambda w: not active_worker(w))
+        # Keep the source of the heartbeat visible even when the list is truncated.
+        workers = sorted(
+            workers,
+            key=lambda w: (
+                (0, w.get("start") or float("inf")) if active_worker(w) else (1, 0)
+            ),
+        )
         for w in workers[: 10 if detail else 4]:
             elapsed = ""
             if active_worker(w) and w.get("start"):

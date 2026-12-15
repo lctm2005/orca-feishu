@@ -289,6 +289,86 @@ class RuntimeTest(unittest.TestCase):
         self.live.summary(self.a.home, self.s)
         self.assertIn("本轮完成", str(self.cards[-1]))
 
+    def test_background_clock_matches_snapshot_and_stop(self):
+        now = 2000000
+        workers = [dict(id="idle", title="idle", start=1000, state="idle", stop=False)]
+        workers += [
+            dict(
+                id=str(i),
+                title=f"new{i}",
+                start=now - 20000 - i,
+                state="running",
+                stop=True,
+            )
+            for i in range(5)
+        ]
+        workers.append(
+            dict(
+                id="old",
+                title="longest",
+                start=now - 1221000,
+                state="running",
+                stop=True,
+            )
+        )
+        self.s.update(
+            running=False,
+            working=False,
+            outcome="success",
+            start=10000,
+            end=19000,
+            now=now,
+            workers=workers,
+        )
+        heartbeat = live.cards.heartbeat("test", self.s)
+        self.assertIn("后台执行中 · 20m 21s", str(heartbeat.elements))
+        self.assertNotIn("longest", str(heartbeat.elements))
+        self.assertEqual(heartbeat.actions, {})
+        for detail in (False, True):
+            view = live.cards.overview("test", self.s, detail)
+            self.assertEqual(view.title, heartbeat.title)
+            self.assertIn("最长运行 20m 21s", str(view.elements[0]))
+            self.assertNotIn("主会话用时", str(view.elements))
+            self.assertIn("活跃 6 / 7", str(view.elements))
+            self.assertIn("longest", str(view.elements[2]))
+            if detail:
+                self.assertEqual(
+                    view.actions["a0"]["execute"]["target"]["dispatch"], "old"
+                )
+        workers.pop()
+        self.assertIn("20s", str(live.cards.overview("test", self.s).elements[0]))
+        workers[1:] = []
+        self.assertEqual(live.cards.overview("test", self.s).title, "本轮完成")
+        self.assertIn("用时 9s", str(live.cards.overview("test", self.s).elements[0]))
+
+    def test_missing_worker_time_never_borrows_parent_time(self):
+        self.s.update(
+            running=False,
+            working=False,
+            start=10000,
+            end=19000,
+            workers=[dict(state="running", title="test", start=None, stop=False)],
+        )
+        heartbeat = live.cards.heartbeat("test", self.s)
+        view = live.cards.overview("test", self.s)
+        self.assertNotIn("9s", str(heartbeat.elements))
+        self.assertIn("开始时间未知", str(view.elements))
+        self.assertNotIn("当前没有运行", str(view.elements))
+
+    def test_primary_turn_keeps_its_clock(self):
+        self.s.update(
+            now=30000,
+            last=29000,
+            start=20000,
+            workers=[dict(state="running", title="test", start=1000, stop=True)],
+        )
+        self.assertIn(
+            "执行中 · 10s", str(live.cards.heartbeat("test", self.s).elements)
+        )
+        self.assertIn("用时 10s", str(live.cards.overview("test", self.s).elements[0]))
+        self.s["prompts"] = [dict(type="question")]
+        self.assertEqual(live.cards.overview("test", self.s).title, "等待你处理")
+
     def test_timezone(self):
         self.assertIn(
             "02:50",
