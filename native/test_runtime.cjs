@@ -287,3 +287,30 @@ test("unmatched, stale or terminal workers cannot turn an idle row into backgrou
     assert.equal((await read()).workers[0].state, state);
   }
 });
+
+test("only bounded, explicit worker progress is shared with the folded card", async () => {
+  const { dock, workers, read } = fixture();
+  dock.push({
+    kind: "worker",
+    dispatchId: "test",
+    state: "idle",
+    changedAt: 2,
+  });
+  workers.push({
+    dispatchId: "test",
+    state: "working",
+    activity: "working",
+    liveness: "live",
+    backgroundWait: { commands: ["internal text"] },
+    progressNote: "Public\nupdate",
+    progressUpdatedAt: 8,
+  });
+  const s = await read();
+  assert.equal(s.workers[0].note, "Public update");
+  assert.equal(s.workers[0].noteAt, 8);
+  assert.ok(!JSON.stringify(s).includes("internal text"));
+  dock[0].progressNote = "token=secret";
+  assert.equal((await read()).workers[0].note, "");
+  dock[0].progressNote = "x".repeat(300);
+  assert.equal((await read()).workers[0].note.length, 180);
+});

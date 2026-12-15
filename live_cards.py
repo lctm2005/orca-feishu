@@ -48,12 +48,17 @@ class View:
             self.elements.append(block(row))
 
     def render(self, ref):
+        def bind(element):
+            for behavior in element.get("behaviors", []):
+                if behavior.get("type") == "callback":
+                    behavior["value"]["ref"] = ref
+            if element.get("tag") == "form":
+                element["elements"][-1]["name"] = "submit_" + ref
+            for child in element.get("columns", []) + element.get("elements", []):
+                bind(child)
+
         for el in self.elements:
-            if el.get("tag") == "column_set":
-                for col in el["columns"]:
-                    col["elements"][0]["behaviors"][0]["value"]["ref"] = ref
-            if el.get("tag") == "form":
-                el["elements"][-1]["name"] = "submit_" + ref
+            bind(el)
         card = dict(
             schema="2.0",
             config={"update_multi": True, "width_mode": "default"},
@@ -168,7 +173,159 @@ def phase_clock(s, label):
     return s.get("start"), s["now"] if s["running"] or s["working"] else s.get("end")
 
 
-def heartbeat(name, s):
+WORKER_LABELS = {
+    "running": "执行中",
+    "starting": "启动中",
+    "waiting": "等待中",
+    "idle": "空闲",
+    "background": BACKGROUND,
+    "coordinator": "等待协调者",
+    "needs-you": "待确认",
+    "saving": "保存中",
+    "stopping": "停止中",
+    "failed": "失败",
+    "unavailable": "不可用",
+    "unexpected": "异常",
+}
+
+PAGE_SIZE = 5
+
+
+def ordered_workers(workers):
+    return sorted(
+        workers,
+        key=lambda w: (
+            (0, w.get("start") or float("inf")) if active_worker(w) else (1, 0)
+        ),
+    )
+
+
+def _column(width, *elements):
+    col = dict(
+        tag="column",
+        width=width,
+        vertical_align="center",
+        vertical_spacing="2px",
+        elements=list(elements),
+    )
+    if width == "weighted":
+        col["weight"] = 1
+    return col
+
+
+def _line(text, color=None, small=False):
+    result = plain(" ".join(text.split()))
+    result["text"]["lines"] = 1
+    if color:
+        result["text"]["text_color"] = color
+    if small:
+        result["text"]["text_size"] = "notation"
+    return result
+
+
+def _fold_row(v, s, worker, index, stopping):
+    state = worker["state"]
+    agent = (worker.get("agent") or "Worker").lower()
+    icon, color = {"claude": ("✳", "orange"), "codex": ("◈", "blue")}.get(
+        agent, ("◉", "grey")
+    )
+    title = worker.get("title") or agent
+    status = WORKER_LABELS.get(state, state)
+    if worker["id"] in stopping:
+        status = stopping[worker["id"]]
+    elif active_worker(worker) and worker.get("start"):
+        status += " " + duration((s["now"] - worker["start"]) / 1000)
+    note = worker.get("note")
+    if note and active_worker(worker) and worker["id"] not in stopping:
+        status += " · " + note
+    cols = [
+        _column("18px", _line(icon, color)),
+        _column("weighted", _line(title[:170]), _line(status, "grey", True)),
+    ]
+    at = (
+        worker.get("noteAt")
+        if note and active_worker(worker)
+        else worker.get("updated")
+    )
+    if at:
+        sec = max(0, (s["now"] - at) // 1000)
+        ago = (
+            "刚刚"
+            if sec < 60
+            else f"{sec // 60}m前"
+            if sec < 3600
+            else f"{sec // 3600}h前"
+            if sec < 86400
+            else f"{sec // 86400}d前"
+        )
+        cols.append(_column("auto", _line(ago, "grey", True)))
+    if worker.get("stop") and worker.get("start") and worker["id"] not in stopping:
+        key = "worker_stop_" + str(index)
+        v.actions[key] = {"stop_one": worker_target(worker, s)["target"]}
+        cols.append(
+            _column(
+                "auto",
+                dict(
+                    tag="button",
+                    size="small",
+                    type="danger_text",
+                    text=pt("停止"),
+                    behaviors=[dict(type="callback", value={"action": key})],
+                ),
+            )
+        )
+    return dict(
+        tag="column_set", flex_mode="none", horizontal_spacing="8px", columns=cols
+    )
+
+
+def worker_fold(v, s, line, page, stopping):
+    workers = ordered_workers(s["workers"])
+    active = sum(active_worker(w) for w in workers)
+    pages = (len(workers) + PAGE_SIZE - 1) // PAGE_SIZE
+    page = min(page, pages - 1)
+    opened = page >= 0
+    marker = "▴" if opened else "▾"
+    v.actions["fold"] = {"fold": -1 if opened else 0}
+    v.elements.append(
+        dict(
+            tag="interactive_container",
+            width="fill",
+            padding="3px 0px 3px 0px",
+            behaviors=[dict(type="callback", value={"action": "fold"})],
+            elements=[
+                dict(
+                    tag="column_set",
+                    flex_mode="none",
+                    horizontal_spacing="4px",
+                    columns=[
+                        _column("weighted", _line(line)),
+                        _column(
+                            "auto",
+                            _line(
+                                f"活跃 {active}/{len(workers)}　{marker}", "grey", True
+                            ),
+                        ),
+                    ],
+                )
+            ],
+        )
+    )
+    if not opened:
+        return
+    start = page * PAGE_SIZE
+    for index, w in enumerate(workers[start : start + PAGE_SIZE]):
+        v.elements.append(_fold_row(v, s, w, index, stopping))
+    if pages > 1:
+        buttons = []
+        if page:
+            buttons.append(("上一页", {"fold": page - 1}, "default"))
+        if page + 1 < pages:
+            buttons.append(("下一页", {"fold": page + 1}, "default"))
+        v.buttons(*buttons)
+
+
+def heartbeat(name, s, *, page=-1, stopping=None):
     """One live line per turn. Keep controls and worker names in explicit views."""
     label, theme = state(s)
     now = s["now"]
@@ -184,7 +341,14 @@ def heartbeat(name, s):
     elif start and till:
         line += " · " + duration((till - start) / 1000)
     v = View(name, label, theme, compact=True)
-    v.elements.append(plain(line))
+    if (
+        s.get("workers")
+        and not s.get("readonly")
+        and (workers_active(s) or s["running"] or s["working"])
+    ):
+        worker_fold(v, s, line, page, stopping or {})
+    else:
+        v.elements.append(plain(line))
     if s.get("draft") and s["running"]:
         v.elements.append(plain(s["draft"]))
     return v
@@ -221,34 +385,14 @@ def overview(name, s, detail=False):
     if workers:
         count = sum(active_worker(w) for w in workers)
         v.elements.append(md(f"**子任务 · 活跃 {count} / {len(workers)}**"))
-        names = {
-            "running": "执行中",
-            "starting": "启动中",
-            "waiting": "等待中",
-            "idle": "空闲",
-            "background": BACKGROUND,
-            "coordinator": "等待协调者",
-            "needs-you": "待确认",
-            "saving": "保存中",
-            "stopping": "停止中",
-            "failed": "失败",
-            "unavailable": "不可用",
-            "unexpected": "异常",
-        }
-        # Keep the source of the heartbeat visible even when the list is truncated.
-        workers = sorted(
-            workers,
-            key=lambda w: (
-                (0, w.get("start") or float("inf")) if active_worker(w) else (1, 0)
-            ),
-        )
+        workers = ordered_workers(workers)
         for w in workers[: 10 if detail else 4]:
             elapsed = ""
             if active_worker(w) and w.get("start"):
                 elapsed = " · " + duration((s["now"] - w["start"]) / 1000)
             v.elements.append(
                 plain(
-                    f"{w.get('agent') or 'Worker'}　{w['title'][:75]} · {names.get(w['state'], w['state'])}{elapsed}"
+                    f"{w.get('agent') or 'Worker'}　{w['title'][:75]} · {WORKER_LABELS.get(w['state'], w['state'])}{elapsed}"
                 )
             )
             if detail and w["stop"]:

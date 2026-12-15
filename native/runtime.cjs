@@ -268,8 +268,22 @@ async function workers(call, sid) {
     .filter((r) => r.kind === "worker" && r.dispatchId)
     .map((r) => {
       const w = workers.workers.find((w) => w.dispatchId === r.dispatchId);
+      // Only explicit progress reports. Never use commands, tool output or transcripts.
+      const note = String(r.progressNote || w?.progressNote || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const safeNote =
+        /(?:bearer\s+|(?:token|password|secret|api[_-]?key)\s*[:=]|sk-[a-z0-9_-]{18,}|PRIVATE KEY)/i.test(
+          note,
+        )
+          ? ""
+          : note.slice(0, 180);
       return {
         id: r.dispatchId,
+        note: safeNote,
+        noteAt: safeNote
+          ? r.progressUpdatedAt || w?.progressUpdatedAt || r.changedAt
+          : null,
         agent: r.agent || w?.agent,
         title: r.title || r.name,
         state: workerState(r, w),

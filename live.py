@@ -101,7 +101,7 @@ class Live:
         a.put("card:" + mid, ticket)
         return mid
 
-    def summary(self, sid, s, force=False):
+    def summary(self, sid, s, force=False, *, page=None, stopping=None):
         a = self.app
         token = "live:status:" + sid
         prev = a.get(token, {})
@@ -153,8 +153,19 @@ class Live:
                 except (LookupError, ValueError, TypeError, sqlite3.Error):
                     pass
         # Only visible text or a phase change should bypass the heartbeat interval.
-        v = cards.heartbeat(a.name, s)
-        shape = fingerprint([v.title, v.elements])
+        if page is None:
+            page = prev.get("page", -1) if same else -1
+        if stopping is None:
+            stopping = prev.get("stopping", {}) if same else {}
+        if not busy:
+            page, stopping = -1, {}
+        elif s.get("workers"):
+            page = min(page, (len(s["workers"]) - 1) // cards.PAGE_SIZE)
+            stopping = {
+                w["id"]: stopping[w["id"]] for w in s["workers"] if w["id"] in stopping
+            }
+        v = cards.heartbeat(a.name, s, page=page, stopping=stopping)
+        shape = fingerprint([v.title, v.elements, v.actions])
         activity = fingerprint([v.title, s.get("draft"), s.get("limit")])
         if same and shape == prev.get("shape") and not force:
             return
@@ -182,6 +193,8 @@ class Live:
             token,
             dict(
                 busy=busy,
+                page=page,
+                stopping=stopping,
                 mid=mid,
                 concept=concept,
                 shape=shape,
@@ -371,6 +384,62 @@ class Live:
             if a.get("dm") == t["dm"]:
                 a.send(text)
 
+    def fold_action(self, e, t, action):
+        """Only the current DM's live card can change its own view or stop a listed worker."""
+        a = self.app
+        mid, sid = e["msg"], t["sid"]
+        key = "live:status:" + sid
+        current, stream = a.get(key, {}), a.get("stream") or {}
+        if (
+            sid != a.home
+            or ("stop_one" in action and e.get("tag") != "button")
+            or current.get("mid") != mid
+            or not current.get("busy")
+            or stream.get("chat") != sid
+            or a.get("card:" + mid) != t
+        ):
+            return
+        stopping = dict(current.get("stopping", {}))
+        page = action.get("fold", current.get("page", -1))
+        if not isinstance(page, int) or page < -1:
+            return
+        try:
+            self.scope(sid, True)
+            frame = self.read(sid)
+        except Refusal:
+            self.next = self.sample_at = 0
+            return
+        if frame["epoch"] != stream.get("epoch") or fingerprint(
+            [frame["epoch"], frame.get("turn")]
+        ) != current.get("concept"):
+            return
+        if "stop_one" in action:
+            target = action["stop_one"]
+            worker_id = target["dispatch"]
+            if page < 0 or worker_id in stopping:
+                return
+            match = next((w for w in frame["workers"] if w["id"] == worker_id), None)
+            if (
+                match
+                and match.get("stop")
+                and cards.worker_target(match, frame)["target"] == target
+            ):
+                # Consume the old button reference first, including if the acknowledgement is lost.
+                a.put("card:" + mid, dict(t, actions={}, identity=None))
+                stopping[worker_id] = "操作未确认，请查 /status"
+                a.put(key, dict(current, stopping=stopping))
+                try:
+                    result = self.client.request("workerStop", sid, target=target)
+                    if result.get("requested"):
+                        stopping[worker_id] = "已请求停止"
+                except Refusal as err:
+                    if err.args[0] == "stale":
+                        stopping[worker_id] = "状态已变化，未停止"
+                self.next = 0
+        self.snapshot = frame
+        self.sample_at = 0
+        self.summary(sid, frame, True, page=page, stopping=stopping)
+
     def action(self, e, t):
         a = self.app
         mid = e["msg"]
@@ -404,11 +473,22 @@ class Live:
                 not isinstance(value, dict)
                 or value.get("ref") != t["ref"]
                 or set(value) != {"ref", "action"}
-                or e.get("tag") != "button"
+                or not isinstance(value.get("action"), str)
             ):
                 return
-            action = t["actions"].get(value.get("action"))
+            action = t["actions"].get(value["action"])
             if not action:
+                return
+            if t.get("view") == "status" and ("fold" in action or "stop_one" in action):
+                if "fold" in action and e.get("tag") not in (
+                    "interactive_container",
+                    "column_set",
+                    "div",
+                    "button",
+                ):
+                    return
+                return self.fold_action(e, t, action)
+            if e.get("tag") != "button":
                 return
         try:
             self.scope(sid, True)

@@ -323,7 +323,7 @@ class RuntimeTest(unittest.TestCase):
         heartbeat = live.cards.heartbeat("test", self.s)
         self.assertIn("后台执行中 · 20m 21s", str(heartbeat.elements))
         self.assertNotIn("longest", str(heartbeat.elements))
-        self.assertEqual(heartbeat.actions, {})
+        self.assertEqual(heartbeat.actions, {"fold": {"fold": 0}})
         for detail in (False, True):
             view = live.cards.overview("test", self.s, detail)
             self.assertEqual(view.title, heartbeat.title)
@@ -417,3 +417,131 @@ class RuntimeTest(unittest.TestCase):
         rest = live.cards.overview("test", self.s)
         self.assertIn("活跃 1 / 2", str(rest.elements))
         self.assertIn("最长运行 6m 00s", str(rest.elements))
+
+    def fold_fixture(self, count=2):
+        self.s.update(running=False, working=False, outcome="success", end=19000)
+        self.s["workers"] = [
+            dict(
+                id=f"child{i}",
+                title=f"worker title {i}",
+                agent="claude",
+                state="background" if i == 0 else "idle",
+                start=5000 + i,
+                updated=300000,
+                stop=True,
+                note="explicit progress",
+                noteAt=411000,
+            )
+            for i in range(count)
+        ]
+        self.live.summary(self.a.home, self.s, True)
+
+    def fold_click(self, action="fold", tag="interactive_container", **kwargs):
+        card = self.cards[-1] if self.cards else self.sent[0][0]
+        matched = next(
+            el
+            for el in allnodes(card)
+            if el.get("behaviors")
+            and el["behaviors"][0]["value"].get("action") == action
+        )
+        return dict(
+            self.dm,
+            type="card",
+            msg="om_1",
+            tag=tag,
+            value=matched["behaviors"][0]["value"],
+            **kwargs,
+        )
+
+    def test_fold_keeps_one_message_and_survives_ticks_and_restart(self):
+        self.fold_fixture()
+        card = self.sent[0][0]
+        self.assertIn("活跃 1/2", str(card))
+        self.assertNotIn("worker title", str(card))
+        self.assertNotIn("explicit progress", str(card))
+        self.assertEqual(len(card["body"]["elements"]), 1)
+        event = self.fold_click()
+        self.a.inbound(event)
+        self.assertIn("worker title 0", str(self.cards[-1]))
+        self.assertIn("explicit progress", str(self.cards[-1]))
+        self.assertIn("刚刚", str(self.cards[-1]))
+        self.assertIn("空闲", str(self.cards[-1]))
+        self.assertNotIn("child0", str(self.cards[-1]))
+        self.a.inbound(event)
+        self.assertEqual(len(self.cards), 1)
+        changed = dict(self.s, now=self.s["now"] + 8000)
+        with patch("live.time.time", return_value=2000000000):
+            live.Live(self.a).summary(self.a.home, changed)
+        self.assertIn("worker title 1", str(self.cards[-1]))
+        self.assertIn("7m 03s", str(self.cards[-1]))
+        self.a.inbound(self.fold_click())
+        self.assertNotIn("worker title", str(self.cards[-1]))
+        self.assertEqual(len(self.sent), 1)
+        self.assertTrue(
+            all(
+                call.args[0] == "snapshot"
+                for call in self.live.client.request.call_args_list
+            )
+        )
+        self.assertFalse(self.submitted)
+
+    def test_fold_targets_one_worker_and_ignores_duplicate(self):
+        self.fold_fixture()
+        self.a.inbound(self.fold_click())
+        stop = self.fold_click("worker_stop_1", "button")
+        self.a.inbound(dict(stop, tag="interactive_container"))
+        self.assertEqual(len(self.cards), 1)
+        self.live.client.request.side_effect = [self.s, {"requested": True}]
+        self.a.inbound(stop)
+        self.a.inbound(stop)
+        self.assertEqual(
+            self.live.client.request.call_args.args, ("workerStop", self.a.home)
+        )
+        self.assertEqual(
+            self.live.client.request.call_args.kwargs["target"]["dispatch"], "child1"
+        )
+        self.assertEqual(self.live.client.request.call_count, 3)
+        self.assertIn("已请求停止", str(self.cards[-1]))
+        self.assertNotIn("worker_stop_1", str(self.cards[-1]))
+        self.assertIn("worker title 0", str(self.cards[-1]))
+        self.assertEqual(len(self.sent), 1)
+
+    def test_fold_is_bound_to_turn_and_worker_start(self):
+        self.fold_fixture()
+        event = self.fold_click()
+        self.a.inbound(dict(event, msg="om_other"))
+        self.assertFalse(self.cards)
+        self.a.inbound(event)
+        button = self.fold_click("worker_stop_0", "button")
+        self.s["workers"][0]["start"] += 1
+        self.a.inbound(button)
+        self.a.inbound(button)
+        self.assertTrue(
+            all(
+                c.args[0] == "snapshot" for c in self.live.client.request.call_args_list
+            )
+        )
+        visible = len(self.cards)
+        self.s["turn"] = "replacement"
+        self.a.inbound(self.fold_click())
+        self.assertEqual(visible, len(self.cards))
+        self.live.summary(self.a.home, self.s, True)
+        self.assertNotIn("worker title", str(self.sent[-1]))
+        self.assertFalse(self.submitted)
+
+    def test_fold_paging_and_completion(self):
+        self.fold_fixture(7)
+        self.a.inbound(self.fold_click())
+        self.assertIn("worker title 4", str(self.cards[-1]))
+        self.assertNotIn("worker title 5", str(self.cards[-1]))
+        self.press("下一页")
+        self.assertIn("worker title 6", str(self.cards[-1]))
+        self.s["workers"] = self.s["workers"][:2]
+        self.live.summary(self.a.home, self.s, True)
+        self.assertIn("worker title 0", str(self.cards[-1]))
+        self.assertNotIn("上一页", str(self.cards[-1]))
+        self.s["workers"] = []
+        self.live.summary(self.a.home, self.s)
+        self.assertIn("本轮完成", str(self.cards[-1]))
+        self.assertNotIn("behaviors", str(self.cards[-1]))
+        self.assertEqual(len(self.sent), 1)

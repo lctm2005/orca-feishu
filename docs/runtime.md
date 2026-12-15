@@ -22,7 +22,7 @@ The optional paired client runs on the same Linux machine as Orca. It uses the p
 
 ## Streaming progress
 
-With following enabled, one line on the same message shows a rotating indicator, the current state and elapsed time. Clock-only updates target three seconds. The card omits the tool timeline, worker list and controls. Run `/status` for worker details or `/stop` for stop actions. Approval requests and questions keep their own cards.
+With following enabled, one line on the same message shows a rotating indicator, the current state and elapsed time. Clock-only updates target three seconds. When workers are present, tap the activity count or the line to expand it in place. The card starts collapsed on each new turn. Expansion and page selection survive clock updates and service restarts. Each page shows up to five workers, with state, elapsed time, and a recent progress note when one was published. Tool input, output and background command lines are excluded. Tap the line again to collapse. Only the separate Stop button beside a stoppable worker can stop that dispatch. Use `/status` for a snapshot or `/stop` for the full controls. Approval requests and questions keep their own cards.
 
 As visible reply text arrives, up to 900 characters appear below the line. The full reply arrives via the normal rich message path. The reader checks for activity approximately every 1.2 seconds when idle and targets 0.6 seconds during generation. Slow host reads or Feishu requests can delay updates. A provider that waits until the end to publish prose will show only the status line while working.
 

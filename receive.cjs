@@ -118,6 +118,7 @@ async function start() {
       if (!v) return { toast: { type: "error", content: "请在原私聊中操作" } };
       persist(v);
       log("card received");
+      if (v.value?.action === "fold") return {};
       return { toast: { type: "info", content: "已收，正在核对状态" } };
     },
   });
