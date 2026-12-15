@@ -332,7 +332,6 @@ def section_items(c, key, d):
 
 
 def root(app, ref, d, state, jobs):
-    following = bool(app.get("stream"))
     c = Screen(app, app.name, ref)
     c.header = None
     for key in LABELS:
@@ -351,16 +350,6 @@ def root(app, ref, d, state, jobs):
         if len(sug) > 5:
             rows.append(line(c, f"Show {len(sug) - 5} more", "ideas"))
         c.section("Suggestions", rows)
-    c.buttons(
-        [
-            ("刷新", "home"),
-            ("使用帮助", "help"),
-            (
-                "暂停同步" if following else "已暂停 · 恢复同步",
-                "pause" if following else "resume",
-            ),
-        ]
-    )
     return c
 
 

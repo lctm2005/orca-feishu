@@ -41,10 +41,14 @@ class Layout(unittest.TestCase):
                 ["item:43", "item:42", "item:41", "item:40", "item:39", "item:38"],
             )
             self.assertNotIn("header", card)
+            self.assertTrue(
+                {"home", "help", "pause", "resume"}.isdisjoint(view.actions.values())
+            )
+            self.assertNotIn("button", [node.get("tag") for node in allnodes(card)])
             self.assertIn("Show 37 more", str(card))
             self.assertIn("closed_more", view.actions.values())
             self.assertEqual(
-                list(view.actions.values())[-6:-3], ["tidy", "job:once", "look"]
+                list(view.actions.values())[-3:], ["tidy", "job:once", "look"]
             )
             self.assertNotIn("Needs you", str(card))
             self.assertTrue(

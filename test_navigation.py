@@ -154,13 +154,16 @@ class Navigation(unittest.TestCase):
 
     def test_detach(self):
         self.start()
-        self.tap("暂停同步")
-        self.assertIn("已暂停", str(self.current()))
+        self.a.inbound(dict(self.dm, type="im", text="/detach"))
+        self.assertIsNone(self.a.get("stream"))
+        self.assertFalse(self.submitted)
+        for card, *_ in self.sent:
+            self.assertNotIn("button", [node.get("tag") for node in allnodes(card)])
 
     def test_old_click(self):
         self.start()
         ev = self.event("清理条目")
-        self.tap("刷新")
+        self.tap("Look around")
         self.a.inbound(ev)
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(len(self.cards), 1)
