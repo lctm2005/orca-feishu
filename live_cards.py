@@ -69,12 +69,19 @@ def identity(s):
     return {k: s.get(k) for k in ("sid", "epoch", "turn", "fence")}
 
 
-def workers_active(s):
-    return any(
-        w["state"]
-        in ("running", "starting", "waiting", "saving", "needs-you", "stopping")
-        for w in s.get("workers", [])
+def active_worker(worker):
+    return worker["state"] in (
+        "running",
+        "starting",
+        "waiting",
+        "saving",
+        "needs-you",
+        "stopping",
     )
+
+
+def workers_active(s):
+    return any(active_worker(w) for w in s.get("workers", []))
 
 
 def reset_label(s):
@@ -150,7 +157,8 @@ def overview(name, s, detail=False):
     if s.get("start"):
         till = s["now"] if active else s.get("end")
         if till:
-            lines.append("用时 " + duration((till - s["start"]) / 1000))
+            label = "主会话用时 " if not active and workers_active(s) else "用时 "
+            lines.append(label + duration((till - s["start"]) / 1000))
     if s.get("queue"):
         lines.append(f"排队 {len(s['queue'])} 条")
     if active and s.get("last"):
@@ -186,10 +194,15 @@ def overview(name, s, detail=False):
             "unavailable": "不可用",
             "unexpected": "异常",
         }
+        # Keep active workers visible even after the parent has completed.
+        workers = sorted(workers, key=lambda w: not active_worker(w))
         for w in workers[: 10 if detail else 4]:
+            elapsed = ""
+            if active_worker(w) and w.get("start"):
+                elapsed = " · " + duration((s["now"] - w["start"]) / 1000)
             v.elements.append(
                 plain(
-                    f"{w.get('agent') or 'Worker'}　{w['title'][:75]} · {names.get(w['state'], w['state'])}"
+                    f"{w.get('agent') or 'Worker'}　{w['title'][:75]} · {names.get(w['state'], w['state'])}{elapsed}"
                 )
             )
             if detail and w["stop"]:

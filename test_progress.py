@@ -205,3 +205,32 @@ class Streaming(unittest.TestCase):
         self.tick(14)
         self.assertEqual([entry[0] for entry in self.events], ["send", "om_flow"])
         self.assertIn("继续回复", str(self.events[-1]))
+
+    def test_parent_finishes_while_worker_keeps_ticking(self):
+        self.available.return_value = True
+        start = dict(progress.read(self.binding), readonly=False, fence=1)
+        worker = dict(
+            id="task", state="running", agent="Demo", title="检查", start=3000
+        )
+        end = dict(
+            start,
+            running=False,
+            working=False,
+            state="completed",
+            outcome="success",
+            workers=[worker],
+            end=11000,
+        )
+        self.engine.read = Mock(side_effect=[start, end, end, dict(end, workers=[])])
+        self.tick(10)
+        self.turn("completed")
+        self.tick(12)
+        self.assertIn("子任务仍在运行", str(self.events[-1]))
+        self.assertIn("执行中 · 9s", str(self.events[-1]))
+        self.tick(23)
+        self.assertIn("执行中 · 20s", str(self.events[-1]))
+        self.tick(28)
+        self.assertIn("本轮完成", str(self.events[-1]))
+        self.assertEqual(
+            [k for k, _ in self.events], ["send", "om_flow", "om_flow", "om_flow"]
+        )

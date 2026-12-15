@@ -194,12 +194,11 @@ def merge(frame, snapshot):
         frame[k] != snapshot.get(k) for k in ("epoch", "turn", "sid", "running")
     ):
         return frame
-    result = dict(snapshot)
+    result = dict(snapshot, now=frame["now"])
     if frame["running"]:
         result.update(
             activity=frame.get("activity", []),
             draft=frame.get("draft", ""),
-            now=frame["now"],
             last=max(frame["last"], snapshot.get("last") or 0),
         )
     return result

@@ -46,6 +46,7 @@ class Live:
         self.client = Client()
         self.next = 0
         self.sample_at = 0
+        self.check_after = 0
         self.snapshot = None
         self.started = int(time.time() * 1000)
 
@@ -232,8 +233,17 @@ class Live:
             local = progress.read(st)
         except (LookupError, ValueError, TypeError, sqlite3.Error):
             local = None
+        # On transition, re-read the worker dock before declaring a turn finished.
+        # A worker may continue while the Home Chat has already stopped.
+        transition = (
+            local
+            and self.snapshot
+            and (local["turn"], local["running"])
+            != (self.snapshot["turn"], self.snapshot["running"])
+        )
         fresh = False
-        if enabled and now >= self.next:
+        if enabled and (now >= self.next or (transition and now >= self.check_after)):
+            self.check_after = now + 2
             self.next = now + 15
             try:
                 s = self.read(a.home)
@@ -255,13 +265,6 @@ class Live:
             if fresh:
                 self.summary(a.home, self.snapshot)
             return
-        if (
-            enabled
-            and local["running"]
-            and self.snapshot
-            and self.snapshot["turn"] != local["turn"]
-        ):
-            self.next = min(self.next, now + progress.POLL)
         frame = progress.merge(local, self.snapshot)
         if not (
             frame["running"]
