@@ -94,7 +94,9 @@ class Live:
             source=source,
         )
         content = view.render(ref)
-        if mid:
+        if kind == "status" and hasattr(type(a), "progress_card"):
+            mid = a.progress_card(mid, content, key)
+        elif mid:
             a.patch(mid, content)
         else:
             mid = a.send(content, "interactive", key)

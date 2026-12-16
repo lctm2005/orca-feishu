@@ -6,7 +6,7 @@ flowchart LR
   R -->|verified mention| Chat
   Chat -->|tagged result| Gate[Receipt and journal checks]
   Gate -->|reply to original message| Group
-  DM[Feishu owner DM] -->|WebSocket| SDK[Node SDK]
+  DM[Feishu owner DM] -->|WebSocket| SDK[Public cc-connect gateway or Node SDK]
   SDK -->|durable inbox| R{Python router}
   R -->|ordinary message| Chat[Orca Home Chat]
   R -->|slash or callback| Panel[Panel and review]
@@ -18,7 +18,7 @@ flowchart LR
   Follow -->|post / md| DM
 ```
 
-The host runs one supervised service per instance. Feishu handles authentication of the connection. The receiver filters by application, sender and conversation type. Python validates the pinned binding and classifies commands before authorizing a single send. No terminal adoption, laptop relay or shared routing bot is required.
+The host runs one supervised service per instance. The [Go gateway](cc-gateway.md) uses a pinned public cc-connect source revision and preserves raw card callbacks before its built-in session routes. Feishu handles authentication of the connection. The receiver filters by application, sender and conversation type. Python validates the pinned binding and classifies commands before authorizing a single send. No terminal adoption, laptop relay or shared routing bot is required.
 
 ## Extension fit
 

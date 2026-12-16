@@ -341,7 +341,7 @@ def heartbeat(name, s, *, page=-1, stopping=None):
     line = f"{mark}  {label}"
     if s.get("limit") and label == "额度受限":
         line += " · " + reset_label(s)
-    elif start and till:
+    elif start and till and not s.get("prompts"):
         line += " · " + duration((till - start) / 1000)
     v = View(name, label, theme, compact=True)
     if (

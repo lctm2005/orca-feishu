@@ -37,7 +37,7 @@ def prompt(tag, text):
         f"【群答:{tag}】\n可发回原话题的正文\n【/群答】\n"
         "若需等待子任务，请本轮新建独立 Orca 事项并在事项中记住任务编号和回复格式，"
         f"本轮只回复【群等:{tag}:#事项序号】，后续更新该事项时再按上述格式给出结论。"
-        "没有群历史，信息不足请按群答格式向群内提问。\n\n群消息：\n" + text
+        "不读取整群历史，信息不足请按群答格式向群内提问。\n\n群消息：\n" + text
     )
 
 
@@ -275,6 +275,7 @@ def poll(app):
                     t["msg"],
                     post(prose(value)),
                     str(uuid.uuid5(uuid.NAMESPACE_URL, app.app + "|" + t["msg"])),
+                    chat=t["chat"],
                 )
                 continue
             except Exception:

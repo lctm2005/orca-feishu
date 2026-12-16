@@ -459,7 +459,7 @@ class App:
         reply = json.loads(p.stdout)
         return reply.get("result") or {}
 
-    def group_reply(self, mid, content, key):
+    def group_reply(self, mid, content, key, *, chat=None):
         require(re.fullmatch(r"om_[A-Za-z0-9_-]+", mid))
         post(
             "im/v1/messages/" + mid + "/reply",
@@ -1006,7 +1006,7 @@ class App:
         if len(text.encode()) > 24000 or "\x00" in text:
             return self.send("仅支持 24 KB 内的纯文本。")
         self.acknowledge(e)
-        if e.get("images"):
+        if e.get("images") or e.get("quote_images"):
             return live.get(self).image(e, text)
         result = self._deliver(self.home, text)
         live.get(self).started_message()
@@ -1162,6 +1162,9 @@ class App:
             ).encode()
         )
         proc.stdin.close()
+        self.serve(proc)
+
+    def serve(self, proc):
         while proc.poll() is None:
             try:
                 self.drain()
@@ -1188,7 +1191,7 @@ class App:
         raise RuntimeError("WS stopped")
 
 
-def main():
+def main(app_class=App):
     import argparse
 
     parser = argparse.ArgumentParser(
@@ -1211,7 +1214,7 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit("Another instance already uses this state directory.")
-        a = App(cfg)
+        a = app_class(cfg)
         if args.check:
             a.verify(True)
             with contextlib.closing(visible.view()) as db:

@@ -19,6 +19,19 @@ A self-hosted Feishu companion for one Orca Bot. Follow a Home Chat from a priva
 | `/connect` | 🟢 已连接 Demo，持续同步中 |
 | `/detach` | ⚪ 已断开同步 |
 
+## Public cc-connect gateway
+
+[增强飞书网关](docs/cc-gateway.md) 直接从 [chenhg5/cc-connect](https://github.com/chenhg5/cc-connect/tree/4105ea7920a59da6de14f034214597d065a886f9) 获取固定版本。支持分栏与原生表格、CardKit 流式消息、私聊图片引用、附件传输和按需上下文。已有配对、Home Chat、卡片状态和跟随位置可以沿用。
+
+Build from this repository on Linux with Go 1.26, Python 3.11+, Git and tar. The script checks out the upstream commit in a temporary directory. It builds the Feishu transport and leaves Orca in control of sessions.
+
+```sh
+python3 gateway/build.py ./cc-feishu-gateway
+./cc-feishu-gateway --version
+```
+
+Follow the [gateway installation and upgrade guide](docs/cc-gateway.md) before starting the binary. The Node receiver below remains available. Run only one receiver for an app at any time.
+
 ## Quick start
 
 Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapter targets Orca **1.4.305**. It reads two version-dependent local data files. Review the [data boundaries](SECURITY.md) before connecting a real account. No public inbound port or relay is needed.
@@ -65,6 +78,6 @@ Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapte
 
 ## Limits
 
-Send `/connect` to follow new replies from the current Home Chat position. A first ordinary DM also starts following. Browsing the panel leaves this setting unchanged. After `/detach`, only `/connect` resumes forwarding. Repeating `/connect` while connected keeps the existing cursor. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Owner mentions in internal groups require [separate opt-in](docs/groups.md). Arbitrary file transfers are unsupported. [Native item answers](docs/native-answers.md) require owner pairing. [Live controls, approval cards and screenshots](docs/runtime.md) also require the runtime opt-in marker.
+Send `/connect` to follow new replies from the current Home Chat position. A first ordinary DM also starts following. Browsing the panel leaves this setting unchanged. After `/detach`, only `/connect` resumes forwarding. Repeating `/connect` while connected keeps the existing cursor. **All subsequent visible replies in that Home Chat** may reach the bound DM, including replies to work started elsewhere. Keep each trust boundary separate. Use a fresh directory, app and bot for each instance. Owner mentions in internal groups require [separate opt-in](docs/groups.md). The Node receiver handles image input only. The [Go gateway](docs/cc-gateway.md) also stages private attachments and supports bounded file return. [Native item answers](docs/native-answers.md) require owner pairing. [Live controls, approval cards and screenshots](docs/runtime.md) also require the runtime opt-in marker.
 
 Check [setup failures](docs/architecture.md#diagnostics), [contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md).

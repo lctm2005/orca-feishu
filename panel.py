@@ -400,6 +400,11 @@ def more(app, ref, route, state, jobs):
             [
                 md(
                     "**面板**　/panel　/help　/status\n**任务**　/needs　/active　/closed\n**详情**　/item 42　/closed 2\n**自动化和建议**　/plans　/ideas\n**执行**　/stop　/steer 说明　/queue　/cancel\n**跟随**　/connect　/detach"
+                    + (
+                        "\n**附件**　/media 回传近一小时的最后一个文件、音频或视频\n**上下文**　[history] 问题。群内只查本人明确 @ 的消息。"
+                        if hasattr(type(app), "recent_mentions")
+                        else ""
+                    )
                 ),
                 detail(
                     "/steer 只发送补充正文。单项操作点击即执行，批量停止需确认。"
