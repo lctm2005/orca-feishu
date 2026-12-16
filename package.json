@@ -1,5 +1,17 @@
 {
+  "name": "orca-feishu",
+  "version": "0.1.0",
   "private": true,
+  "description": "Connect an Orca Bot's Home Chat to Feishu with a guided Linux installer",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lctm2005/orca-feishu.git"
+  },
+  "homepage": "https://github.com/lctm2005/orca-feishu#readme",
+  "engines": { "node": ">=18" },
+  "bin": { "orca-feishu": "npx.cjs" },
+  "files": ["npx.cjs", "install.sh", "README.zh-CN.md", "bundles/"],
   "dependencies": {
     "@larksuiteoapi/node-sdk": "1.77.0"
   }

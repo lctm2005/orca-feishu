@@ -9,7 +9,10 @@ case "$(uname -m)" in
     aarch64|arm64) arch=arm64 ;;
     *) fail "暂不支持此架构。支持 Linux x86_64 和 ARM64。" ;;
 esac
-for cmd in curl tar sha256sum python3; do
+if [[ -z "${ORCA_FEISHU_OFFLINE:-}" ]]; then
+    command -v curl >/dev/null || fail "找不到 curl，请先安装。"
+fi
+for cmd in tar sha256sum python3; do
     command -v "$cmd" >/dev/null || fail "找不到 $cmd，请先安装。"
 done
 python3 -c 'import sys; sys.exit(sys.version_info < (3,11))' || fail "需要 Python 3.11 或更新版本。"
