@@ -15,10 +15,12 @@ import (
 
 type obj = map[string]any
 type binding struct {
+	PairCode                                                     string
 	App, Secret, Owner, Tenant, Bot, Group, Direct, Room, Folder string
 	SenderOnly                                                   bool
 }
 type ingress struct {
+	claim chan obj
 	binding
 	persist func(obj) error
 	failed  func()
@@ -65,7 +67,7 @@ func (r *ingress) base(app, tenant, user, chat, mid string) obj {
 	return obj{"app": app, "tenant": tenant, "owner": user, "chat": chat, "msg": mid}
 }
 func (r *ingress) click(ev *callback.CardActionTriggerEvent) (*callback.CardActionTriggerResponse, error) {
-	if ev == nil || ev.EventV2Base == nil || ev.EventV2Base.Header == nil {
+	if r.claim != nil || ev == nil || ev.EventV2Base == nil || ev.EventV2Base.Header == nil {
 		return nil, nil
 	}
 	h, x := ev.EventV2Base.Header, ev.Event
@@ -101,6 +103,29 @@ func (r *ingress) message(p *Platform, ev *im.P2MessageReceiveV1) error {
 	h, x := ev.EventV2Base.Header, ev.Event
 	s, m := x.Sender, x.Message
 	if s == nil || m == nil || s.SenderId == nil || stringValue(s.SenderType) != "user" || s.TenantKey != nil && *s.TenantKey != h.TenantKey {
+		return nil
+	}
+	if r.claim != nil {
+		// A short-lived pairing connection never writes model input or
+		// processes controls. Derive every identity from the SDK envelope.
+		user := stringValue(s.SenderId.OpenId)
+		if h.AppID != r.App || h.TenantKey == "" || user == r.Bot || !ownerID.MatchString(user) ||
+			r.Owner != "" && r.Owner != user || stringValue(m.ChatType) != "p2p" ||
+			!chatID.MatchString(stringValue(m.ChatId)) || !msgID.MatchString(stringValue(m.MessageId)) ||
+			stringValue(m.MessageType) != "text" || len(m.Mentions) > 0 ||
+			stringValue(m.ParentId) != "" || stringValue(m.ThreadId) != "" {
+			return nil
+		}
+		var content struct {
+			Text string `json:"text"`
+		}
+		if json.Unmarshal([]byte(stringValue(m.Content)), &content) != nil || strings.TrimSpace(content.Text) != r.PairCode {
+			return nil
+		}
+		select {
+		case r.claim <- obj{"owner": user, "app": h.AppID, "tenant": h.TenantKey, "chat": *m.ChatId, "msg": *m.MessageId}:
+		default:
+		}
 		return nil
 	}
 	e := r.base(h.AppID, h.TenantKey, stringValue(s.SenderId.OpenId), stringValue(m.ChatId), stringValue(m.MessageId))
@@ -237,3 +262,5 @@ func (r *ingress) message(p *Platform, ev *im.P2MessageReceiveV1) error {
 var regexpCode = regexp.MustCompile(`^code=[0-9]+$`)
 
 var threadID = regexp.MustCompile(`^omt_[a-zA-Z0-9_-]+$`)
+
+var ownerID = regexp.MustCompile(`^ou_[a-zA-Z0-9_-]+$`)

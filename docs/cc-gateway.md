@@ -1,5 +1,7 @@
 # cc-connect Feishu gateway
 
+> Start with the [guided installer](../README.md#quick-start). It includes the gateway and QR tool. This page covers source builds and existing deployments.
+
 **English** · [简体中文](cc-gateway.zh-CN.md)  /  [Project home](../README.md)
 
 Choose the Go gateway for CardKit streaming, native tables, quoted images, private file transfers, or explicit history requests. It replaces the Node.js **receiver**. The Python relay still routes the Home Chat and commands. The paired Node.js **client** still performs owner actions.
@@ -43,7 +45,7 @@ Both receivers check the menu on the first verified binding, including manually 
 
 ## Configure an isolated instance
 
-Follow the [base setup](../README.md#quick-start) through configuration and [pair the client](native-answers.md). Use a dedicated app, owner, bot, and Home Chat. Subscribe to message events and card actions. Leave the Node.js receiver stopped.
+Follow the [manual setup](manual.md) through configuration and [pair the client](native-answers.md). Use a dedicated app, owner, bot, and Home Chat. Subscribe to message events and card actions. Leave the Node.js receiver stopped.
 
 Merge the following keys into the existing sections of `$INSTANCE/config.toml`. Preserve the credentials and IDs already present. Obtain the tenant and chat IDs from the intended app and trusted tenant records.
 

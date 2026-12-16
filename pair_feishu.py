@@ -32,7 +32,7 @@ def credentials(config):
     return o
 
 
-def enroll(directory, existing_only=False):
+def obtain(directory, existing_only=False, runner=None):
     cfg = directory / "config.toml"
     if not cfg.exists():
         require(not existing_only)
@@ -48,7 +48,7 @@ def enroll(directory, existing_only=False):
         require(command)
         (directory / "started").write_text(str(int(time.time())))
         with (directory / "enroll.log").open("w") as log:
-            subprocess.run(
+            (runner or subprocess.run)(
                 [
                     command,
                     "feishu",
@@ -69,6 +69,11 @@ def enroll(directory, existing_only=False):
             )
         opts = credentials(cfg)
         require(opts is not None)
+    return opts
+
+
+def enroll(directory, existing_only=False):
+    opts = obtain(directory, existing_only)
     token = post(
         "auth/v3/tenant_access_token/internal",
         {"app_id": opts["app_id"], "app_secret": opts["app_secret"]},

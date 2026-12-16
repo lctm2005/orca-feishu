@@ -16,81 +16,34 @@ Orca Feishu runs on your Orca host and connects to Feishu over an outbound WebSo
 
 ## Quick start
 
-Use a Linux host running Orca, with Git, Python 3.11+, Node.js 22, npm, and the `orca-ide` CLI. Run the commands below as the OS user who runs Orca. This setup uses the Node.js receiver. For private file transfers or quoted images, see the [cc-connect gateway](docs/cc-gateway.md).
-
-The adapter targets [Orca 1.4.305](https://github.com/stablyai/orca/tree/v1.4.305) and reads version-dependent local data. Run the local check again after upgrading Orca. The panel and command feedback are in Chinese.
-
-### 1. Install the receiver
+**Run this on the Linux machine that runs Orca, as the same OS user.** Start a chat with your Orca Bot first. The installer supports x86-64 and ARM64 and needs Python 3.11+, curl, tar and sha256sum.
 
 ```sh
-src="$HOME/.local/share/orca-feishu"
-git clone https://github.com/lctm2005/orca-feishu.git "$src"
-cd "$src"
-npm ci --ignore-scripts
+curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/install.sh | bash
 ```
 
-### 2. Identify the Home Chat
+The installer verifies the [release archive](https://github.com/lctm2005/orca-feishu/releases/latest), installs under your user account and opens the Chinese setup wizard. The release includes the public cc-connect gateway and QR onboarding tool. No sudo or local Go build is required.
 
-Choose an active bot from the first command. Use its **name** in the second command and save both **IDs** for the configuration.
+1. **Pick an assistant** by number. The wizard discovers its Home Chat.
+2. **Scan the QR code** with the Feishu account that should receive replies. Check your organization before scanning.
+3. **Confirm the private chat.** Open the bot named in your terminal and send `/panel`. If a one-time command appears, send that line instead. Keep it out of groups.
+4. **Start the service.** Choose whether to enable native controls. The wizard saves the binding and starts the service. Once the panel arrives, send `/connect` to follow the Home Chat.
 
-```sh
-orca-ide bot list --json
-orca-ide bot chats --bot 'YOUR_BOT_NAME' --json
-```
+If `orca-feishu` is outside PATH, use `~/.local/bin/orca-feishu`. The wizard uses a systemd user service when available. In foreground mode, leave the terminal open.
 
-| Configuration key | Value |
-| --- | --- |
-| `orca.bot` | The bot’s `id` from the first command |
-| `orca.home` | The chat’s `id` where `home` is `true` and `closed` is `false` |
-| `orca.label` | A short display name for this instance |
+### After installation
 
-### 3. Create a dedicated Feishu app
+| Task | Terminal command |
+|---|---|
+| Add an assistant or resume pairing | `orca-feishu setup` |
+| List configured assistants | `orca-feishu status` |
+| Check the host | `orca-feishu doctor` |
+| Stop or restart without unpairing | `orca-feishu stop` or `orca-feishu restart` |
+| Enable native answers, approvals and images later | `orca-feishu controls` |
 
-In the [Feishu Developer Console](https://open.feishu.cn/app), create an enterprise app, enable the bot, and limit availability to the owner. Grant the app permission to receive private messages and send messages as the bot.
+**Already have a dedicated app?** Choose the existing-app option at step 2. This advanced route needs application credentials. Stop its other receivers first and verify that the app is published with message and card subscriptions. A private message identifies the owner, tenant and chat.
 
-Use a long connection for the **message event** `im.message.receive_v1` and **card callback** `card.action.trigger`. If the console requires an active connection, start the receiver in step 4, then return to save the subscriptions. Publish the app to the owner before testing.
-
-**QR setup (optional)**
-
-With the cc-connect CLI installed, you can also [create the app by QR code](docs/cc-gateway.md#pairing-and-menu-setup). Run `python3 "$src/pair_feishu.py"` from the instance directory in step 4 and scan `auth/qr.png` with the intended account. Credentials are saved in `auth/config.toml`. You still need to fill in the instance’s `config.toml` and start the service. To repair the menu using saved credentials, run `python3 "$src/pair_feishu.py" --existing-only`.
-
-### 4. Configure and start the service
-
-Keep the [configuration](config.example.toml) outside the checkout. In the same shell, create a private instance directory and open the file.
-
-```sh
-inst="$HOME/.local/state/orca-feishu/demo"
-install -d -m 700 "$inst"
-cd "$inst"
-test -e config.toml || install -m 600 "$src/config.example.toml" config.toml
-vi config.toml
-```
-
-Fill in `[orca]` with the values from step 2. In `[feishu]`, set `app_id`, `app_secret`, and `owner_open_id`. Use the owner’s Open ID **for this app**.
-
-```sh
-python3 "$src/special.py" --check && python3 -Bu "$src/special.py"
-```
-
-The check reads the local Orca binding, journal, items, and automations without contacting Feishu. On success, the receiver starts in the foreground. If the CLI is installed elsewhere, set `ORCA_CLI_COMMAND` to its absolute path.
-
-### 5. Verify the connection
-
-After `WS_READY` appears, send `/panel` in a private chat with the bot. Open a list and go back. The same card should update without starting an Orca turn. Send `/connect` to start receiving new replies.
-
-<details>
-<summary>Run the Node.js receiver as a systemd user service</summary>
-
-Stop the foreground process with Ctrl+C first. The [unit](docs/orca-feishu@.service) uses the paths above and starts the instance named `demo`. Run only one receiver per Feishu app.
-
-```sh
-install -D -m 644 "$src/docs/orca-feishu@.service" "$HOME/.config/systemd/user/orca-feishu@.service"
-systemctl --user daemon-reload
-systemctl --user enable --now orca-feishu@demo
-systemctl --user status orca-feishu@demo
-```
-
-</details>
+**Upgrading a manual installation?** Keep your existing instance and follow the [migration guide](docs/cc-gateway.md). Avoid running a second receiver with the same credentials. [Manual source installation](docs/manual.md) remains available.
 
 ## Commands
 
@@ -109,26 +62,11 @@ Your first ordinary message also starts forwarding and goes to Home Chat. After 
 
 ## Optional features
 
-| Feature | What it adds |
-| --- | --- |
-| [Native item answers](docs/native-answers.md) | Pair an owner client to submit structured answers to the original Orca item with **提交到原事项**. |
-| [Live controls and images](docs/runtime.md) | Enable approvals, screenshots, `/stop`, `/queue`, `/cancel`, and `/steer <text>`. Only the text after `/steer` is sent to the running turn. |
-| [Internal groups](docs/groups.md) | Let the owner mention the bot in a group and receive a verified reply in the original thread. Group tasks share Home Chat context. |
-| [cc-connect gateway](docs/cc-gateway.md) | Replace the Node.js receiver with a Go gateway for CardKit streaming, native tables, quoted images, and private file transfers. Build with Go 1.26, Python 3.11+, Git, and tar. |
+The release includes the native client. Native answers, approvals and images require Node.js 22.16+ and local Orca workspace access. Start in basic mode or run `orca-feishu controls` later. Group routing is off by default.
 
-<details>
-<summary>Build the cc-connect gateway from source</summary>
-
-Run these commands from the repository root. The script fetches a [pinned cc-connect revision](https://github.com/chenhg5/cc-connect/tree/4105ea7920a59da6de14f034214597d065a886f9) in a temporary directory.
-
-```sh
-python3 gateway/build.py ./cc-feishu-gateway
-./cc-feishu-gateway --version
-```
-
-Follow the [installation and upgrade guide](docs/cc-gateway.md) to deploy the binary and launch it through `cc_relay.py`. Stop the Node.js receiver for that app before switching.
-
-</details>
+- [Native answers](docs/native-answers.md) and [live controls](docs/runtime.md)
+- [Internal groups and thread routing](docs/groups.md)
+- [Attachments, quotations and advanced deployment](docs/cc-gateway.md)
 
 ## Project
 

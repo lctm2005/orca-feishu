@@ -141,7 +141,14 @@ func RunRelay() {
 	defer pipe.Close()
 	in, out := json.NewDecoder(pipe), json.NewEncoder(pipe)
 	var b binding
-	if in.Decode(&b) != nil || b.Tenant == "" || b.Owner == "" || b.Bot == "" {
+	if in.Decode(&b) != nil || b.App == "" || b.Secret == "" || b.Bot == "" {
+		os.Exit(2)
+	}
+	if b.PairCode != "" {
+		if b.SenderOnly || b.Tenant != "" || b.Group != "" || b.Direct != "" || !(ownerID.MatchString(b.Owner) && b.PairCode == "/panel" || len(b.PairCode) >= 18 && b.Owner == "") {
+			os.Exit(2)
+		}
+	} else if b.Tenant == "" || b.Owner == "" {
 		os.Exit(2)
 	}
 	raw, err := New(obj{"app_id": b.App, "app_secret": b.Secret, "allow_from": b.Owner, "thread_isolation": true, "enable_feishu_card": true})
@@ -152,7 +159,10 @@ func RunRelay() {
 	p.resourceMaxBytes = 20 << 20
 	// A recovery process needs the same file and identity boundaries,
 	// without starting a second receiver for the app.
-	relay = &ingress{b, saveInbox, func() { os.Exit(5) }}
+	relay = &ingress{binding: b, persist: saveInbox, failed: func() { os.Exit(5) }}
+	if b.PairCode != "" {
+		relay.claim = make(chan obj, 1)
+	}
 	if !b.SenderOnly {
 		ready := gatewayReady{make(chan struct{}, 1)}
 		p.SetLifecycleHandler(ready)
@@ -167,6 +177,14 @@ func RunRelay() {
 		}
 	}
 	if out.Encode(obj{"ok": true}) != nil {
+		return
+	}
+	if relay.claim != nil {
+		select {
+		case claim := <-relay.claim:
+			_ = out.Encode(claim)
+		case <-time.After(5 * time.Minute):
+		}
 		return
 	}
 	for {

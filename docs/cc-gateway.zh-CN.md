@@ -1,5 +1,7 @@
 # cc-connect 飞书网关
 
+> **普通用户先看[一键安装](../README.zh-CN.md#快速开始)。** 安装包自带网关和扫码工具。配对时只需选助手、扫码、确认私聊。下文供自行构建或迁移已有服务时参考。
+
 [English](cc-gateway.md) · **简体中文**  /  [项目首页](../README.zh-CN.md)
 
 需要 CardKit 流式更新、原生表格、图片引用、私聊文件传输或按需读取历史时，可以使用 Go 网关替换 Node.js **接收器**。主会话和命令仍由 Python 转发服务管理，用户操作仍由配对的 Node.js **客户端**执行。
@@ -43,7 +45,7 @@ python3 gateway/build.py "$INSTANCE/bin/cc-feishu-gateway.new"
 
 ## 配置独立实例
 
-按照[快速开始](../README.zh-CN.md#快速开始)完成基础配置，并[配对客户端](native-answers.zh-CN.md)。为实例指定专用应用、用户、Bot 和主会话。订阅消息事件和卡片回调。此时请保持 Node.js 接收器停止运行。
+按照[手动配置](manual.zh-CN.md)完成基础配置，并[配对客户端](native-answers.zh-CN.md)。为实例指定专用应用、用户、Bot 和主会话。订阅消息事件和卡片回调。此时请保持 Node.js 接收器停止运行。
 
 将以下配置项合并到 `$INSTANCE/config.toml` 的现有段落中，保留已填写的凭据和 ID。请通过目标应用和可信的租户记录获取租户及会话标识。
 

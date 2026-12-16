@@ -16,81 +16,34 @@ Orca Feishu 部署在运行 Orca 的主机上，通过 WebSocket 主动连接飞
 
 ## 快速开始
 
-在运行 Orca 的 Linux 主机上准备好 Git、Python 3.11+、Node.js 22、npm 和 `orca-ide`。请使用运行 Orca 的系统账号执行以下命令。下文使用 Node.js 接收器。如需在私聊中传输文件或引用图片，请参阅 [cc-connect 网关指南](docs/cc-gateway.zh-CN.md)。
-
-当前适配 [Orca 1.4.305](https://github.com/stablyai/orca/tree/v1.4.305)。服务依赖 Orca 的本地数据格式，升级 Orca 后请重新运行本地检查。飞书面板和命令回执使用中文。
-
-### 1. 安装接收器
+**在运行 Orca 的 Linux 主机上，用同一个系统账号执行这一条命令。** 支持 x86_64 和 ARM64。准备好 Python 3.11+、curl、tar 和 sha256sum，确认 Orca 里已有一个能聊天的助手。
 
 ```sh
-src="$HOME/.local/share/orca-feishu"
-git clone https://github.com/lctm2005/orca-feishu.git "$src"
-cd "$src"
-npm ci --ignore-scripts
+curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/install.sh | bash
 ```
 
-### 2. 确认主会话
+安装器会下载并校验[发布包](https://github.com/lctm2005/orca-feishu/releases/latest)，然后打开中文向导。程序装在当前账号下，不需要 sudo。已包含公开版 cc-connect 网关和扫码工具。
 
-从第一条命令的结果中选择一个未暂停的 Bot。将第二条命令中的 `YOUR_BOT_NAME` 替换为它的**名称**，并记下配置所需的两个 **ID**。
+1. **选助手。** 输入列表里的序号。向导会自动找到它的主会话。
+2. **扫码。** 选「扫码新建专用机器人」，用准备接收消息的飞书账号扫描终端里的二维码。公司和个人账号请先确认当前租户。
+3. **确认私聊。** 打开终端提示的机器人，私聊发送 `/panel`。如果向导显示一次性口令，请复制那一行单独发送。不要发到群里。
+4. **启动。** 按提示选择是否允许原生操作。向导自动保存配对并启动服务。看到面板后，随时可以用 `/connect` 开始同步。
 
-```sh
-orca-ide bot list --json
-orca-ide bot chats --bot 'YOUR_BOT_NAME' --json
-```
+安装后的命令是 `orca-feishu`。如果终端提示找不到命令，用 `~/.local/bin/orca-feishu` 替代。默认使用 systemd 用户服务。没有用户服务时会在前台运行，请保持终端打开。
 
-| 配置项 | 填写内容 |
-| --- | --- |
-| `orca.bot` | 第一条命令中所选 Bot 的 `id` |
-| `orca.home` | 第二条命令中标记为 `home=true`、`closed=false` 的会话 ID |
-| `orca.label` | 便于识别该实例的显示名称 |
+### 下次怎么用
 
-### 3. 创建专用飞书应用
+| 我想做什么 | 在主机终端运行 |
+|---|---|
+| 再配一个助手，或继续上次扫码 | `orca-feishu setup` |
+| 看已配置的助手和服务状态 | `orca-feishu status` |
+| 检查 Orca、网关和 Node.js | `orca-feishu doctor` |
+| 暂停或重启服务，保留配对 | `orca-feishu stop` 或 `orca-feishu restart` |
+| 以后再开通原生答题、审批和图片 | `orca-feishu controls` |
 
-在[飞书开放平台](https://open.feishu.cn/app)创建企业自建应用，启用机器人能力，将可用范围限制为本人。授予应用接收私聊消息和以机器人身份发送消息的权限。
+**已有飞书自建应用？** 在第 2 步选「绑定已有自建应用」。仅此路径需要管理员提供应用凭据。先停掉这个应用的其他接收器，确保机器人已发布并订阅消息和卡片回调。向导通过私聊识别本人，自动填写用户、租户和会话信息。
 
-选择长连接方式，订阅**消息事件** `im.message.receive_v1` 和**卡片回调** `card.action.trigger`。如果平台要求先建立连接才能保存订阅，请先完成第 4 步，启动接收器后再回来保存。测试前请发布应用并确认本人可用。
-
-**扫码创建应用（可选）**
-
-如已安装 cc-connect CLI，也可以按[扫码配对指南](docs/cc-gateway.zh-CN.md#扫码配对与菜单设置)在第 4 步的实例目录中运行 `python3 "$src/pair_feishu.py"`。使用目标账号扫描 `auth/qr.png`。凭据保存在 `auth/config.toml`，仍需填写实例的 `config.toml` 并启动服务。若要复用已保存的凭据补齐菜单，可运行 `python3 "$src/pair_feishu.py" --existing-only`。
-
-### 4. 配置并启动服务
-
-将[配置文件](config.example.toml)保存在仓库之外。在同一个终端里创建私有实例目录，打开配置文件。
-
-```sh
-inst="$HOME/.local/state/orca-feishu/demo"
-install -d -m 700 "$inst"
-cd "$inst"
-test -e config.toml || install -m 600 "$src/config.example.toml" config.toml
-vi config.toml
-```
-
-在 `[orca]` 中填入第 2 步的配置。在 `[feishu]` 中填写 `app_id`、`app_secret` 和 `owner_open_id`。其中 `owner_open_id` 必须使用本人在**这个应用下**的 Open ID。
-
-```sh
-python3 "$src/special.py" --check && python3 -Bu "$src/special.py"
-```
-
-`--check` 在本地检查 Bot 绑定、主会话日志、事项和自动化记录，不会连接飞书。检查通过后，接收器在前台启动。如果找不到 Orca CLI，请将环境变量 `ORCA_CLI_COMMAND` 设为可执行文件的绝对路径。
-
-### 5. 验证连接
-
-终端出现 `WS_READY` 后，在飞书私聊中向机器人发送 `/panel`。打开任意列表再返回，原卡片应随之更新，Orca 不会启动新一轮对话。发送 `/connect` 即可开始接收新回复。
-
-<details>
-<summary>使用 systemd 用户服务常驻运行 Node.js 接收器</summary>
-
-先按 Ctrl+C 停止前台进程。[服务文件](docs/orca-feishu@.service)使用上面的安装路径，以下命令启动名为 `demo` 的实例。同一个飞书应用只能运行一个接收器。
-
-```sh
-install -D -m 644 "$src/docs/orca-feishu@.service" "$HOME/.config/systemd/user/orca-feishu@.service"
-systemctl --user daemon-reload
-systemctl --user enable --now orca-feishu@demo
-systemctl --user status orca-feishu@demo
-```
-
-</details>
+**已有旧版部署？** 保持当前实例运行即可。请先看[升级和回退说明](docs/cc-gateway.zh-CN.md)，避免用同一飞书应用启动第二个接收器。需要自行部署源码时可参考[手动安装](docs/manual.zh-CN.md)。
 
 ## 常用命令
 
@@ -109,26 +62,11 @@ systemctl --user status orca-feishu@demo
 
 ## 可选功能
 
-| 功能 | 启用后可以做什么 |
-| --- | --- |
-| [事项作答](docs/native-answers.zh-CN.md) | 配对客户端后，点击**提交到原事项**，将结构化答案写回对应的 Orca 事项。 |
-| [实时控制与图片](docs/runtime.zh-CN.md) | 处理审批、发送截图，使用 `/stop`、`/queue`、`/cancel` 管理任务与队列。用 `/steer 补充说明` 向当前轮次追加指令，只有命令后的正文会进入会话。 |
-| [内部群聊](docs/groups.zh-CN.md) | 本人在群里 @ 机器人，服务核对任务归属后在原话题回复。群任务与主会话共享上下文。 |
-| [cc-connect 网关](docs/cc-gateway.zh-CN.md) | 用 Go 网关替换 Node.js 接收器，支持 CardKit 流式更新、原生表格、图片引用和私聊文件传输。构建需要 Go 1.26、Python 3.11+、Git 和 tar。 |
+安装包已包含原生客户端。答题、图片和审批需要 Node.js 22.16+ 和本机 Orca 工作区访问权限。你可以先用基础模式，稍后再运行 `orca-feishu controls`。群聊默认关闭。
 
-<details>
-<summary>从源码构建 cc-connect 网关</summary>
-
-在仓库根目录运行以下命令。构建脚本会在临时目录中检出 [cc-connect 的固定版本](https://github.com/chenhg5/cc-connect/tree/4105ea7920a59da6de14f034214597d065a886f9)。
-
-```sh
-python3 gateway/build.py ./cc-feishu-gateway
-./cc-feishu-gateway --version
-```
-
-按[安装与升级指南](docs/cc-gateway.zh-CN.md)部署生成的文件，通过 `cc_relay.py` 启动网关。切换前请停止同一应用的 Node.js 接收器。
-
-</details>
+- [原生事项作答](docs/native-answers.zh-CN.md)与[实时控制](docs/runtime.zh-CN.md)
+- [内部群聊与话题隔离](docs/groups.zh-CN.md)
+- [附件、引用消息和进阶部署](docs/cc-gateway.zh-CN.md)
 
 ## 项目信息
 

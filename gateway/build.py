@@ -34,6 +34,12 @@ def main():
         action="store_true",
         help="also run the public Feishu platform suite",
     )
+    ap.add_argument(
+        "--arch",
+        choices=("amd64", "arm64"),
+        default="amd64",
+        help="target architecture for --linux",
+    )
     args = ap.parse_args()
     out = args.output.resolve()
     with tempfile.TemporaryDirectory() as tmp:
@@ -134,7 +140,7 @@ def main():
         )
         env = dict(test_env, CGO_ENABLED="0")
         if args.linux:
-            env.update(GOOS="linux", GOARCH="amd64")
+            env.update(GOOS="linux", GOARCH=args.arch)
         subprocess.run(
             [
                 "go",
