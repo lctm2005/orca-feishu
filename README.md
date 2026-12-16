@@ -31,6 +31,19 @@ The installer verifies the [release archive](https://github.com/lctm2005/orca-fe
 
 If `orca-feishu` is outside PATH, use `~/.local/bin/orca-feishu`. The wizard uses a systemd user service when available. In foreground mode, leave the terminal open.
 
+<details>
+<summary>Slow or unavailable GitHub access on the Orca host?</summary>
+
+From a machine with GitHub access, download `install.sh`, `SHA256SUMS` and one archive from the [same release](https://github.com/lctm2005/orca-feishu/releases/latest). Run `uname -m` on your Orca host. Choose `orca-feishu-linux-amd64.tar.gz` for `x86_64` or `orca-feishu-linux-arm64.tar.gz` for `aarch64`.
+
+Copy all three files into one directory on the Orca host. In that directory, run the command below. It verifies the local archive and starts the same wizard. Pairing and runtime still require access to Feishu.
+
+```sh
+ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
+```
+
+</details>
+
 ### After installation
 
 | Task | Terminal command |

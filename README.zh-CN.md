@@ -31,6 +31,19 @@ curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/inst
 
 安装后的命令是 `orca-feishu`。如果终端提示找不到命令，用 `~/.local/bin/orca-feishu` 替代。默认使用 systemd 用户服务。没有用户服务时会在前台运行，请保持终端打开。
 
+<details>
+<summary>主机下载 GitHub 文件很慢，或者不能直连 GitHub？</summary>
+
+在能访问 GitHub 的电脑上打开[最新发布页](https://github.com/lctm2005/orca-feishu/releases/latest)，从同一版本下载 `install.sh`、`SHA256SUMS` 和一个压缩包。在 Orca 主机执行 `uname -m` 查看架构。若结果是 `x86_64`，选 `orca-feishu-linux-amd64.tar.gz`，若是 `aarch64`，选 `orca-feishu-linux-arm64.tar.gz`。
+
+把三个文件放在 Orca 主机的同一个目录中，进入该目录执行以下命令。安装器会校验本地压缩包，随后进入同一个向导。配对和运行仍需访问飞书。
+
+```sh
+ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
+```
+
+</details>
+
 ### 下次怎么用
 
 | 我想做什么 | 在主机终端运行 |
