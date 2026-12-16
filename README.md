@@ -16,13 +16,13 @@ Orca Feishu runs on your Orca host and connects to Feishu over an outbound WebSo
 
 ## Quick start
 
-**Run this on the Linux machine that runs Orca, as the same OS user.** Start a chat with your Orca Bot first. The installer supports x86-64 and ARM64 and needs Python 3.11+, curl, tar and sha256sum.
+**Run this on the Linux host running Orca, as the same OS user.** Open your assistant’s Home Chat in Orca first. The installer supports x86-64 and ARM64 and needs Node.js 18+ with npx, Python 3.11+, tar and sha256sum.
 
 ```sh
-curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/install.sh | bash
+npx https://github.com/lctm2005/orca-feishu/releases/download/v0.1.0/orca-feishu-0.1.0.tgz
 ```
 
-The installer verifies the [release archive](https://github.com/lctm2005/orca-feishu/releases/latest), installs under your user account and opens the Chinese setup wizard. The release includes the public cc-connect gateway and QR onboarding tool. No sudo or local Go build is required.
+If npm prompts you to install the package, enter `y`. The installer verifies the archive for your CPU, installs under your account and opens a Chinese setup wizard. This command downloads the v0.1.0 package from GitHub. It includes both Linux builds, the public cc-connect gateway and the QR tool. No sudo or local compilation is required.
 
 1. **Pick an assistant** by number. The wizard discovers its Home Chat.
 2. **Scan the QR code** with the Feishu account that should receive replies. Check your organization before scanning.
@@ -32,7 +32,18 @@ The installer verifies the [release archive](https://github.com/lctm2005/orca-fe
 If `orca-feishu` is outside PATH, use `~/.local/bin/orca-feishu`. The wizard uses a systemd user service when available. In foreground mode, leave the terminal open.
 
 <details>
-<summary>Slow or unavailable GitHub access on the Orca host?</summary>
+<summary>No npx? Install with curl</summary>
+
+The script downloads the [release archive](https://github.com/lctm2005/orca-feishu/releases/latest) for your CPU from GitHub, verifies it and opens the same wizard. Basic mode works without Node.js.
+
+```sh
+curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/install.sh | bash
+```
+
+</details>
+
+<details>
+<summary>No npm or GitHub access on the Orca host? Install offline</summary>
 
 From a machine with GitHub access, download `install.sh`, `SHA256SUMS` and one archive from the [same release](https://github.com/lctm2005/orca-feishu/releases/latest). Run `uname -m` on your Orca host. Choose `orca-feishu-linux-amd64.tar.gz` for `x86_64` or `orca-feishu-linux-arm64.tar.gz` for `aarch64`.
 

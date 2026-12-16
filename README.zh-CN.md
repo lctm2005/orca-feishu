@@ -16,13 +16,13 @@ Orca Feishu 部署在运行 Orca 的主机上，通过 WebSocket 主动连接飞
 
 ## 快速开始
 
-**在运行 Orca 的 Linux 主机上，用同一个系统账号执行这一条命令。** 支持 x86_64 和 ARM64。准备好 Python 3.11+、curl、tar 和 sha256sum，确认 Orca 里已有一个能聊天的助手。
+**在运行 Orca 的 Linux 主机上，用同一个系统账号执行以下命令。** 支持 x86_64 和 ARM64。请先在 Orca 里打开一个助手的主会话。需要 Node.js 18+（含 npx）、Python 3.11+、tar 和 sha256sum。
 
 ```sh
-curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/install.sh | bash
+npx https://github.com/lctm2005/orca-feishu/releases/download/v0.1.0/orca-feishu-0.1.0.tgz
 ```
 
-安装器会下载并校验[发布包](https://github.com/lctm2005/orca-feishu/releases/latest)，然后打开中文向导。程序装在当前账号下，不需要 sudo。已包含公开版 cc-connect 网关和扫码工具。
+首次运行时，如果 npm 提示安装，请输入 `y`。安装器会校验本机架构对应的文件，安装到当前账号下并打开中文向导。这条命令直接下载 GitHub 上的 v0.1.0 安装包，内含两个架构的程序、公开版 cc-connect 网关和扫码工具，无需 sudo 或编译。
 
 1. **选助手。** 输入列表里的序号。向导会自动找到它的主会话。
 2. **扫码。** 选「扫码新建专用机器人」，用准备接收消息的飞书账号扫描终端里的二维码。公司和个人账号请先确认当前租户。
@@ -32,7 +32,18 @@ curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/inst
 安装后的命令是 `orca-feishu`。如果终端提示找不到命令，用 `~/.local/bin/orca-feishu` 替代。默认使用 systemd 用户服务。没有用户服务时会在前台运行，请保持终端打开。
 
 <details>
-<summary>主机下载 GitHub 文件很慢，或者不能直连 GitHub？</summary>
+<summary>没有 npx？用 curl 安装</summary>
+
+安装脚本会从 GitHub 下载对应架构的[发布包](https://github.com/lctm2005/orca-feishu/releases/latest)，校验后启动同一个向导。基础模式无需 Node.js。
+
+```sh
+curl -fsSL https://github.com/lctm2005/orca-feishu/releases/latest/download/install.sh | bash
+```
+
+</details>
+
+<details>
+<summary>主机无法访问 npm 和 GitHub？离线安装</summary>
 
 在能访问 GitHub 的电脑上打开[最新发布页](https://github.com/lctm2005/orca-feishu/releases/latest)，从同一版本下载 `install.sh`、`SHA256SUMS` 和一个压缩包。在 Orca 主机执行 `uname -m` 查看架构。若结果是 `x86_64`，选 `orca-feishu-linux-amd64.tar.gz`，若是 `aarch64`，选 `orca-feishu-linux-arm64.tar.gz`。
 
