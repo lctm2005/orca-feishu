@@ -19,10 +19,10 @@ Orca Feishu runs on your Orca host and connects to Feishu over an outbound WebSo
 **Run this on the Linux host running Orca, as the same OS user.** Open your assistant’s Home Chat in Orca first. The installer supports x86-64 and ARM64 and needs Node.js 18+ with npx, Python 3.11+, tar and sha256sum.
 
 ```sh
-npx https://github.com/lctm2005/orca-feishu/releases/download/v0.1.0/orca-feishu-0.1.0.tgz
+npx orca-feishu@latest
 ```
 
-If npm prompts you to install the package, enter `y`. The installer verifies the archive for your CPU, installs under your account and opens a Chinese setup wizard. This command downloads the v0.1.0 package from GitHub. It includes both Linux builds, the public cc-connect gateway and the QR tool. No sudo or local compilation is required.
+If npm prompts you to install the package, enter `y`. The installer verifies the archive for your CPU, installs under your account and opens a Chinese setup wizard. The npm package includes both Linux builds, the public cc-connect gateway and the QR tool. No sudo, compilation or separate GitHub download is required.
 
 1. **Pick an assistant** by number. The wizard discovers its Home Chat.
 2. **Scan the QR code** with the Feishu account that should receive replies. Check your organization before scanning.

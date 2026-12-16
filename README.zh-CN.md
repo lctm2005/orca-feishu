@@ -19,10 +19,10 @@ Orca Feishu 部署在运行 Orca 的主机上，通过 WebSocket 主动连接飞
 **在运行 Orca 的 Linux 主机上，用同一个系统账号执行以下命令。** 支持 x86_64 和 ARM64。请先在 Orca 里打开一个助手的主会话。需要 Node.js 18+（含 npx）、Python 3.11+、tar 和 sha256sum。
 
 ```sh
-npx https://github.com/lctm2005/orca-feishu/releases/download/v0.1.0/orca-feishu-0.1.0.tgz
+npx orca-feishu@latest
 ```
 
-首次运行时，如果 npm 提示安装，请输入 `y`。安装器会校验本机架构对应的文件，安装到当前账号下并打开中文向导。这条命令直接下载 GitHub 上的 v0.1.0 安装包，内含两个架构的程序、公开版 cc-connect 网关和扫码工具，无需 sudo 或编译。
+首次运行时，如果 npm 提示安装，请输入 `y`。安装器会校验本机架构对应的文件，安装到当前账号下并打开中文向导。npm 包已包含两个架构的程序、公开版 cc-connect 网关和扫码工具，无需 sudo、编译或额外访问 GitHub。
 
 1. **选助手。** 输入列表里的序号。向导会自动找到它的主会话。
 2. **扫码。** 选「扫码新建专用机器人」，用准备接收消息的飞书账号扫描终端里的二维码。公司和个人账号请先确认当前租户。
