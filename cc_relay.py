@@ -18,7 +18,7 @@ from pathlib import Path
 import group_tasks
 import media
 import special
-from special import App, classify, encode, log, post, require
+from special import App, classify, encode, log, require
 
 RETURN_LIMIT = 30 * 1024 * 1024
 
@@ -113,11 +113,7 @@ class Relay(App):
         return d["chat"]
 
     def run(self):
-        self.verify(True)
-        bot = post("bot/v3/info", None, self.auth(), "GET")["bot"]
-        require(bot["open_id"] != self.owner and bot.get("activate_status") == 2)
-        self.group_bot = bot["open_id"] if group_tasks.enabled() else None
-        self.put("identity", self.identity)
+        bot = self.bind_application()
         self.gw = Gateway(
             {
                 "app": self.app,

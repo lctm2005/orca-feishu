@@ -24,6 +24,13 @@ The native build targets the build machine. For Linux x86-64 cross-compilation, 
 4. Run the local check below while stopped. Start a single receiver. A successful gateway startup waits for the SDK's WebSocket-ready event. Verify the original binding and follow cursor. Avoid sending /connect to a deliberately detached instance.
 5. For rollback, stop the new receiver and restore the previous executable, configuration and service definition. Keep the current database so already accepted commands remain deduplicated.
 
+## Pairing and menu setup
+
+1. Use one private instance directory per application. For a new QR pairing install the public cc-connect CLI as `bin/cc-connect` under the instance directory or on PATH. To use manually configured credentials skip the QR command and configure the relay directly.
+2. From the instance directory run `python3 "$SRC/pair_feishu.py"` and scan `auth/qr.png` with the intended account. The QR flow uses the cc-connect project named `binding`. Existing credentials in that file are reused. Never send the configuration, QR image or log to other users.
+3. After enrollment the helper verifies the app, lists native commands and creates only missing canonical entries. It checks the final list and never renames or removes an existing command. Grant and publish `application:app_slash_command:read` and `application:app_slash_command:write` for this app. For missing permissions or a partial registration, keep the credentials and rerun `python3 "$SRC/pair_feishu.py" --existing-only` after correcting the issue.
+4. Use the generated app and owner credentials in the relay's private configuration below. QR enrollment alone does not choose a Home Chat or start the service. Both receivers check the menu once on the first verified binding, so manually provisioned apps also receive the commands. The local `--check` remains offline. Menu errors leave ordinary chat available and do not trigger another registration attempt on every message.
+
 ## Configure an isolated instance
 
 1. Follow the [base setup](../README.md) and [paired client setup](native-answers.md). Use one dedicated application, one Orca Bot, one Home Chat and a private working directory. Install the staged binary as described in step 3 above. Do not run two receivers on one application. Subscribe to message receipt and card callbacks.

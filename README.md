@@ -32,6 +32,12 @@ python3 gateway/build.py ./cc-feishu-gateway
 
 Follow the [gateway installation and upgrade guide](docs/cc-gateway.md) before starting the binary. The Node receiver below remains available. Run only one receiver for an app at any time.
 
+## Native slash menu
+
+在飞书私聊输入 `/`，可以看到面板、事项、跟随和执行控制等 15 个常用命令。首次绑定自动补齐缺失的命令，保留已有名称和描述。菜单注册需要 `application:app_slash_command:read` 和 `application:app_slash_command:write`。没有这些权限时仍可手输完整命令。
+
+For QR onboarding with the public cc-connect CLI, run `python3 "$SRC/pair_feishu.py"` from the private instance directory. The helper writes the QR image to `auth/qr.png`, keeps the resulting credentials in `auth/config.toml` and installs the menu directly after approval. To check and fill missing commands on that existing Feishu app without starting registration, use `--existing-only`. See [pairing and menu setup](docs/cc-gateway.md#pairing-and-menu-setup).
+
 ## Quick start
 
 Use Linux with Python 3.11+, Node 22 and a running Orca host. The initial adapter targets Orca **1.4.305**. It reads two version-dependent local data files. Review the [data boundaries](SECURITY.md) before connecting a real account. No public inbound port or relay is needed.

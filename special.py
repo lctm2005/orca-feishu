@@ -25,6 +25,7 @@ import live
 import panel as board
 import quota
 import richtext
+import slash_menu
 import visible
 from cards import block, card, compact_text, draft, escaped, md, prose, pt
 from commands import Command, classify
@@ -1141,12 +1142,24 @@ class App:
             except Exception as err:
                 log("refresh postponed", type(err).__name__)
 
-    def run(self):
+    def bind_application(self):
         self.verify(True)
         bot = post("bot/v3/info", None, self.auth(), "GET")["bot"]
         require(bot["open_id"] != self.owner and bot.get("activate_status") == 2)
         self.group_bot = bot["open_id"] if group_tasks.enabled() else None
         self.put("identity", self.identity)
+        if self.get(slash_menu.VERSION) != self.identity:
+            try:
+                added = slash_menu.ensure(post, self.auth())
+            except (OSError, RuntimeError, KeyError, ValueError, TypeError):
+                log("slash menu not verified; check Feishu permissions", slash_menu.SCOPES)
+            else:
+                self.put(slash_menu.VERSION, self.identity)
+                log("slash menu verified, added", added)
+        return bot
+
+    def run(self):
+        self.bind_application()
         log("app verified")
         proc = subprocess.Popen(
             ["node", str(HERE / "receive.cjs")], stdin=subprocess.PIPE
