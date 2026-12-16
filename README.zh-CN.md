@@ -9,14 +9,14 @@
 
 Orca Feishu 部署在运行 Orca 的主机上，通过 WebSocket 主动连接飞书。每个实例绑定一个飞书应用、一位使用者、一个 Orca Bot 和一个主会话。只要主机在线，就能持续接收回复，无需开放公网入站端口或部署中继服务。
 
-[快速开始](#快速开始) · [常用命令](#常用命令) · [可选功能](#可选功能) · [故障排查](docs/architecture.md#diagnostics)
+[快速开始](#快速开始) · [常用命令](#常用命令) · [可选功能](#可选功能) · [故障排查](docs/architecture.zh-CN.md#故障排查)
 
 > [!IMPORTANT]
-> **普通私聊消息可能触发 Bot 在其权限范围内执行任务。** 首次体验建议发送 `/panel`，浏览面板不会启动新任务。开启同步后，主会话中所有新增的可见回复都可能发到私聊，包括从其他入口发起的任务。接入前请了解[服务读取和保存的数据](SECURITY.md)。
+> **普通私聊消息可能触发 Bot 在其权限范围内执行任务。** 首次体验建议发送 `/panel`，浏览面板不会启动新任务。开启同步后，主会话中所有新增的可见回复都可能发到私聊，包括从其他入口发起的任务。接入前请了解[服务读取和保存的数据](SECURITY.zh-CN.md)。
 
 ## 快速开始
 
-在运行 Orca 的 Linux 主机上准备好 Git、Python 3.11+、Node.js 22、npm 和 `orca-ide`。请使用运行 Orca 的系统账号执行以下命令。下文使用 Node.js 接收器。如需在私聊中传输文件或引用图片，请参阅 [cc-connect 网关指南](docs/cc-gateway.md)。
+在运行 Orca 的 Linux 主机上准备好 Git、Python 3.11+、Node.js 22、npm 和 `orca-ide`。请使用运行 Orca 的系统账号执行以下命令。下文使用 Node.js 接收器。如需在私聊中传输文件或引用图片，请参阅 [cc-connect 网关指南](docs/cc-gateway.zh-CN.md)。
 
 当前适配 [Orca 1.4.305](https://github.com/stablyai/orca/tree/v1.4.305)。服务依赖 Orca 的本地数据格式，升级 Orca 后请重新运行本地检查。飞书面板和命令回执使用中文。
 
@@ -52,7 +52,7 @@ orca-ide bot chats --bot 'YOUR_BOT_NAME' --json
 
 **扫码创建应用（可选）**
 
-如已安装 cc-connect CLI，也可以按[扫码配对指南](docs/cc-gateway.md#pairing-and-menu-setup)在第 4 步的实例目录中运行 `python3 "$src/pair_feishu.py"`。使用目标账号扫描 `auth/qr.png`。凭据保存在 `auth/config.toml`，仍需填写实例的 `config.toml` 并启动服务。若要复用已保存的凭据补齐菜单，可运行 `python3 "$src/pair_feishu.py" --existing-only`。
+如已安装 cc-connect CLI，也可以按[扫码配对指南](docs/cc-gateway.zh-CN.md#扫码配对与菜单设置)在第 4 步的实例目录中运行 `python3 "$src/pair_feishu.py"`。使用目标账号扫描 `auth/qr.png`。凭据保存在 `auth/config.toml`，仍需填写实例的 `config.toml` 并启动服务。若要复用已保存的凭据补齐菜单，可运行 `python3 "$src/pair_feishu.py" --existing-only`。
 
 ### 4. 配置并启动服务
 
@@ -111,10 +111,10 @@ systemctl --user status orca-feishu@demo
 
 | 功能 | 启用后可以做什么 |
 | --- | --- |
-| [事项作答](docs/native-answers.md) | 配对客户端后，点击**提交到原事项**，将结构化答案写回对应的 Orca 事项。 |
-| [实时控制与图片](docs/runtime.md) | 处理审批、发送截图，使用 `/stop`、`/queue`、`/cancel` 管理任务与队列。用 `/steer 补充说明` 向当前轮次追加指令，只有命令后的正文会进入会话。 |
-| [内部群聊](docs/groups.md) | 本人在群里 @ 机器人，服务核对任务归属后在原话题回复。群任务与主会话共享上下文。 |
-| [cc-connect 网关](docs/cc-gateway.md) | 用 Go 网关替换 Node.js 接收器，支持 CardKit 流式更新、原生表格、图片引用和私聊文件传输。构建需要 Go 1.26、Python 3.11+、Git 和 tar。 |
+| [事项作答](docs/native-answers.zh-CN.md) | 配对客户端后，点击**提交到原事项**，将结构化答案写回对应的 Orca 事项。 |
+| [实时控制与图片](docs/runtime.zh-CN.md) | 处理审批、发送截图，使用 `/stop`、`/queue`、`/cancel` 管理任务与队列。用 `/steer 补充说明` 向当前轮次追加指令，只有命令后的正文会进入会话。 |
+| [内部群聊](docs/groups.zh-CN.md) | 本人在群里 @ 机器人，服务核对任务归属后在原话题回复。群任务与主会话共享上下文。 |
+| [cc-connect 网关](docs/cc-gateway.zh-CN.md) | 用 Go 网关替换 Node.js 接收器，支持 CardKit 流式更新、原生表格、图片引用和私聊文件传输。构建需要 Go 1.26、Python 3.11+、Git 和 tar。 |
 
 <details>
 <summary>从源码构建 cc-connect 网关</summary>
@@ -126,7 +126,7 @@ python3 gateway/build.py ./cc-feishu-gateway
 ./cc-feishu-gateway --version
 ```
 
-按[安装与升级指南](docs/cc-gateway.md)部署生成的文件，通过 `cc_relay.py` 启动网关。切换前请停止同一应用的 Node.js 接收器。
+按[安装与升级指南](docs/cc-gateway.zh-CN.md)部署生成的文件，通过 `cc_relay.py` 启动网关。切换前请停止同一应用的 Node.js 接收器。
 
 </details>
 
@@ -134,4 +134,4 @@ python3 gateway/build.py ./cc-feishu-gateway
 
 Orca Feishu 是独立维护的实验性社区项目，与 Orca 和飞书官方均无隶属关系。
 
-[架构设计](docs/architecture.md) · [路线图](ROADMAP.md) · [贡献指南](CONTRIBUTING.md) · [安全说明](SECURITY.md) · [MIT 许可证](LICENSE)
+[架构设计](docs/architecture.zh-CN.md) · [路线图](ROADMAP.zh-CN.md) · [贡献指南](CONTRIBUTING.zh-CN.md) · [安全说明](SECURITY.zh-CN.md) · [MIT 许可证](LICENSE)

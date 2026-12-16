@@ -1,16 +1,22 @@
 # Roadmap
 
-| Priority | Work | Completion criterion |
+**English** · [简体中文](ROADMAP.zh-CN.md)  /  [Project home](README.md)
+
+The priorities below describe planned work. For features available today, see the [setup guide](README.md#quick-start).
+
+## Priorities
+
+| Priority | Goal | How to verify it |
 | --- | --- | --- |
-| 1 | Clean installation | A second operator can configure a fresh instance, open a panel, receive a formatted reply and stop following using the README. |
-| 2 | Orca compatibility | Test journal fixtures from each supported version, fail closed on schema drift and prefer public read APIs when they expose stable cursors. |
-| 3 | Decision handoff | Verify production receipts on an isolated tenant and seek an upstream permission restricted to answering questions. Keep preview as the default. |
-| 4 | Operations | Add configurable retention for expired tickets, a credential-free health command and a redacted diagnostics bundle. |
-| 5 | Optional plugin | Prototype a status and configuration panel with revocable access to one instance. Keep background delivery independent of laptop uptime. |
+| 1 | Reproducible installation | A second operator can follow the README on a clean host, open the panel, receive a formatted reply, and pause forwarding. |
+| 2 | Orca compatibility | Test journal fixtures for each supported version. Suspend forwarding on an unexpected schema. Adopt a public read API once it provides stable cursors. |
+| 3 | Item answers | Verify submission receipts in an isolated tenant. Pursue an upstream permission limited to answering questions. Keep preview as the default. |
+| 4 | Operations | Let operators configure retention for expired tickets, check health without credentials, and export redacted diagnostics. |
+| 5 | Optional Orca plugin | Prototype a settings and status panel with revocable access to one instance. Delivery must continue when the laptop is offline. |
 
 ## Release checklist
 
-- Run offline tests on supported Python and Node versions. Inspect the lockfile and review dependency advisories.
-- Verify on an isolated test tenant with a disposable bot. Check formatting, duplicate events, reconnection and stale cards.
-- Review the complete Git diff for private paths, logs, identifiers and secrets. Document compatibility and breaking changes.
-- Tag a release only after the smoke test. Publish installation, upgrade and rollback notes with the tested matrix.
+- [ ] Run the [offline suite](CONTRIBUTING.md#run-the-offline-tests) across supported versions. Review the lockfile and dependency advisories.
+- [ ] Use a disposable bot in an isolated tenant to test formatting, duplicate events, reconnection, and stale cards.
+- [ ] Inspect the full diff for private paths, logs, identifiers, and secrets. Document compatibility and breaking changes.
+- [ ] Once the smoke test passes, tag the release and publish the tested versions, installation steps, upgrade procedure, and rollback instructions.

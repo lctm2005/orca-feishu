@@ -1,16 +1,37 @@
 # Security
 
-Treat the approved Feishu identity as a remote operator of the connected agent. An ordinary message can trigger whatever the agent is allowed to do. Use a dedicated bot, a least-privileged OS account and an authorized tenant. Keep personal and work traffic separate. Do not point instances from different trust domains at the same Home Chat.
+**English** · [简体中文](SECURITY.zh-CN.md)  /  [Project home](README.md)
 
-- Keep credentials and the instance directory outside the checkout. Use mode 0600 for configuration and 0700 for the directory. Never include real identifiers, transcripts, pairing URLs or config files in issues.
-- The inbox temporarily stores inbound messages. SQLite stores the binding, cursors, event IDs and card snapshots, which can include sensitive text. They are local plaintext and may persist after a ticket expires. Protect backups and plan retention.
-- The local journal is opened read-only. The OS account has wider access than the query. The optional [owner pairing](docs/native-answers.md) grants workspace access. Protect answer.link as a credential and revoke it separately. Review tickets contain draft choices and optional notes. Expiry stops use, not storage.
-- To revoke access, stop the service, revoke or rotate the app credentials and restrict app visibility. `/detach` pauses forwarding only.
+## Report a vulnerability
 
-Report vulnerabilities privately via [GitHub security advisories](https://github.com/lctm2005/orca-feishu/security/advisories/new). Use synthetic examples. If private reporting is unavailable, open an issue requesting a private contact without disclosing details.
+Submit a [private vulnerability report](https://github.com/lctm2005/orca-feishu/security/advisories/new) with affected versions, impact, and a reproduction using synthetic data. If private reporting is unavailable, open an issue asking for a private contact. Keep the details out of the public issue.
 
-With [runtime controls](docs/runtime.md) enabled, an authorized owner can stop work and act on once-only tool approvals in one tap. The client retrieves message images with the bot token from the official resource endpoint and accepts only supported image formats. Treat the working directory as private. Local state and the Feishu DM may contain approval details and queue previews.
+Never include credentials, pairing links, QR codes, configuration files, real identifiers, or transcripts in reports.
 
-[Group routing](docs/groups.md) is disabled by default. Enabling it authorizes automatic replies to the owner's mentions in every same-tenant internal group the bot joins. Group tasks share Home Chat context. Routing checks cannot detect every private fact in model output. Only enable this for a shared trust boundary. The group task ledger stores message identifiers, a random tag, a prompt digest and delivery metadata locally. Group inputs are also visible to the Home Chat. Removing the marker disables group handling independently of DM forwarding.
+## Who can act as the bot
 
-The [cc-connect gateway](docs/cc-gateway.md) reads only a selected same-chat quotation or an explicit history request. Its group history is limited to stored references to eligible mentions. File transfers use a private directory. Treat all contents and filenames as untrusted input. The receiver keeps downloaded files after /media expires. Monitor free space, apply your own retention policy and protect backups. Review upstream changes before updating the pinned Git commit.
+The bound Feishu owner can start work with the Orca agent’s permissions through an ordinary message. Use a dedicated bot, a least-privileged OS account, and an authorized tenant. Separate personal and work contexts into distinct apps, instances, bots, and Home Chats.
+
+| Feature | Access and exposure |
+| --- | --- |
+| [Reply forwarding](docs/architecture.md) | Any new visible Home Chat reply can reach the owner’s DM, including work started elsewhere. The journal reader opens the database read-only, but the OS account may have broader access. |
+| [Owner pairing](docs/native-answers.md) | The grant covers workspace access beyond answering questions. Protect `answer.link` as a credential. |
+| [Live controls](docs/runtime.md) | A single tap can stop a task or approve a tool once. Queue previews and approval details may appear in local state and in Feishu. |
+| [Group routing](docs/groups.md) | Off by default. Owner mentions can trigger replies across internal groups in the same tenant. A reply may reveal private Home Chat context even when delivered to the right thread. |
+| [Go gateway](docs/cc-gateway.md) | The gateway reads a selected same-chat quote or explicitly requested history. Group history uses saved references to eligible mentions. Review upstream changes before changing the pinned revision. |
+
+## Protect local state
+
+1. Keep each instance outside the checkout. Set directory permissions to `0700` and configuration permissions to `0600`. Protect backups to the same standard.
+2. Plan retention for the temporary inbox and plaintext SQLite records. These include bindings, cursors, event IDs, card snapshots, draft choices, and notes. Expiring a ticket does not erase its contents.
+3. Account for the group ledger. It stores message IDs, a random tag, a prompt digest, and delivery metadata. Group input also enters Home Chat.
+4. Treat downloaded files and their names as untrusted. Monitor disk space and remove files according to your retention policy. Files remain on disk after `/media` expires.
+
+## Revoke access
+
+**`/detach` only pauses forwarding.** Group requests and an existing device grant can remain active.
+
+1. Stop the instance and restrict the app’s availability in Feishu.
+2. Revoke or rotate the app credentials.
+3. Revoke the paired device in Orca separately. Check for other instances using the same grant before revoking it.
+4. Remove the revoked local link. To disable group routing independently, remove `groups.enabled` and restart the instance.

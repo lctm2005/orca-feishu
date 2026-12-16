@@ -1,39 +1,51 @@
 # Live controls
 
-The optional paired client runs on the same Linux machine as Orca. It uses the pinned Orca 1.4.305 client sources. The CLI continues to deliver ordinary text to Home Chat. Only the explicit argument of `/steer` can enter a running chat from a command.
+**English** · [简体中文](runtime.zh-CN.md)  /  [Project home](../README.md)
+
+Use `/connect` to follow progress without granting control. To stop tasks, manage the queue, answer live questions, approve tools, or send images, enable the paired client on the Linux host running Orca **1.4.305**.
 
 ## Enable
 
-1. Follow [native client setup](native-answers.md) and rebuild the client when updating an older checkout. Test on a dedicated private bot first.
-2. Grant the Feishu application permission to download message resources and add reactions. Publish the configured app. The long connection must receive messages and card actions.
-3. In the private instance directory containing `answer.link`, create the opt-in marker with `install -m 600 /dev/null runtime.enabled`. The marker enables controls, image input, and worker and queue details for that instance. Basic read-only progress requires only an active Home Chat subscription. Never commit it or the pairing file.
-4. Use `/connect`, then `/status`. The service accepts typed commands even if they have not been registered in the Feishu app menu.
-5. To turn controls off, move the marker out of the instance directory. To revoke the underlying connection, revoke the device in Orca. Removing a shared device affects all instances using that pairing.
+1. [Build and pair the client](native-answers.md). Rebuild it when upgrading an older checkout. Start with a dedicated test bot.
+2. Allow the Feishu app to download message resources and add reactions. Publish the changes and check that the long connection receives both messages and card callbacks.
+3. In the private directory containing `answer.link`, enable controls for that instance.
+
+```sh
+install -m 600 /dev/null "$HOME/.local/state/orca-feishu/demo/runtime.enabled"
+```
+
+Send `/connect`, then `/status`. A live snapshot should show the session and available controls. Typed commands work even if the slash menu is missing. Keep both files outside the repository.
+
+To disable controls, move `runtime.enabled` out of the instance directory. To revoke the underlying grant, [unpair the device](native-answers.md#disable-pairing). Revocation affects every instance sharing that device.
 
 ## Commands
 
-| Input | Behavior |
+| Input | What happens |
 | --- | --- |
-| `/status` | An on-demand snapshot of the current Home Chat, elapsed time, workers, pending requests and queue. The automatic line and this snapshot share the same clock. While the Home Chat is running, they time its current turn. When only background work remains, they time the oldest active worker. Active workers appear first, longest running first. When a live, open dispatch reports background work, its timer continues even if the agent itself is idle. A genuinely idle worker does not count toward elapsed time. The snapshot is independent of the live message. |
-| `/stop` | Choose the current turn or a specific stoppable worker. A single stop takes effect with one tap. The combined operation lists its targets before confirmation. |
-| `/queue`, `/cancel` | Inspect the queue and select a waiting message to withdraw. Protected system and collaboration messages have no withdraw button. |
-| `/steer text` | Add the argument to a running chat using Orca's send-now behavior. Availability depends on the agent. A turn can end between the active check and delivery. |
-| Screenshot or rich post containing images | Download message-bound resources, then upload to Orca's attachment store. Text and images are sent together. Maximum 6 images, 10 MiB each and 20 MiB total. PNG, JPEG, WebP and GIF signatures are recognized. Actual support depends on the provider. |
+| `/status` | Get a separate snapshot of the Home Chat, elapsed time, workers, pending requests, and queue. |
+| `/stop` | Choose the current turn or a stoppable worker. A single stop takes effect immediately on tap. A combined stop asks you to confirm its listed targets. |
+| `/queue`, `/cancel` | Inspect pending messages or select one to withdraw. Protected system and collaboration messages cannot be withdrawn. |
+| `/steer text` | Send only the argument to the running turn. Support depends on the agent. A turn may finish before delivery. Ordinary chat text still goes through the CLI. |
+| Image or rich post | Send text and images together to Orca’s attachment store. Up to 6 images, 10 MiB each and 20 MiB total. The receiver recognizes PNG, JPEG, WebP, and GIF signatures. Provider support varies. |
+
+A combined stop covers the observed Home Chat turn and the listed stoppable workers started during it. Stops run sequentially and may succeed only in part. Orca can also stop a worker’s own helpers. Handle older tasks, other chats, and unlisted or remote-only actions in Orca.
 
 ## Streaming progress
 
-With following enabled, one line on the same message shows a rotating indicator, the current state and elapsed time. Clock-only updates target three seconds. When workers are present, tap the activity count or the line to expand it in place. The card starts collapsed on each new turn. Expansion and page selection survive clock updates and service restarts. Each page shows up to five workers, with state, elapsed time, and a recent progress note when one was published. Tool input, output and background command lines are excluded. Tap the line again to collapse. Only the separate Stop button beside a stoppable worker can stop that dispatch. Use `/status` for a snapshot or `/stop` for the full controls. Approval requests and questions keep their own cards.
+Tap the activity count or progress line to expand the card. Each page shows up to five workers with state, elapsed time, and the latest available progress note. Tool inputs, outputs, and command lines stay hidden. Tap again to collapse. Only a worker’s separate stop button stops it.
 
-As visible reply text arrives, up to 900 characters appear below the line. The full reply arrives via the normal rich message path. The reader checks for activity approximately every 1.2 seconds when idle and targets 0.6 seconds during generation. Slow host reads or Feishu requests can delay updates. A provider that waits until the end to publish prose will show only the status line while working.
+Each turn starts collapsed. The receiver preserves expansion and page selection across clock updates and service restarts. The preview shows up to 900 characters. Providers that publish text only at completion show status until then. The full reply arrives separately.
 
-The paired client checks active work about every four seconds and idle sessions about every fifteen seconds. After five minutes without visible activity in the current turn, a warning replaces the rotating indicator. The bridge does not retry failed turns or resume them automatically.
-
-The combined stop covers the observed Home Chat turn and the explicitly listed stoppable workers in its dock that started during the turn. It is sequential and can partially succeed. Orca may stop a worker's own helpers. Older tasks and other chats are outside the selection. Use Orca for unlisted or remote-only controls.
+| Indicator | How to read it |
+| --- | --- |
+| Elapsed time | Both views time the current turn or, if only background work remains, the oldest active worker. Active workers appear first, longest running first. An open dispatch reporting background work still counts when the agent is idle. Truly idle workers are excluded. |
+| Refresh rate | Clock updates target 3 seconds. The journal reader checks about every 1.2 seconds when idle and 0.6 seconds while generating. The paired client polls about every 4 seconds during work and 15 seconds when idle. Host and network delays can slow updates. |
+| Inactivity | After 5 minutes without visible activity during a turn, a warning replaces the spinner. The service never automatically retries or resumes a failed turn. |
 
 ## Permission boundaries
 
-The runtime polls for current Home Chat prompts and direct workers in its dock. Only prompts exposed by the host can be handled. Tool approvals show available once-only choices. Permanent grants are omitted. A provider's Stop option is distinguished from denial. Unsupported, sensitive-looking or oversized approval requests are referred to Orca. Keep the DM private since prompts and commands can contain sensitive data.
+- **Approvals.** The client handles only requests the host exposes for the Home Chat and its direct workers. It offers one-time choices and distinguishes stopping from denying. Permanent grants are excluded. Handle unsupported, potentially sensitive, or oversized requests in Orca.
+- **Questions.** When the original prompt allows free text alongside choices, select **其他（自填）** (Other) and fill in that question’s field. Only the labeled submit button sends answers. Selecting options and browsing leave the draft unsubmitted.
+- **Timing.** Single-action buttons execute on the first tap. Older review cards keep their original confirmation steps. Request cards expire after 15 minutes and batch confirmations after 5 minutes. Use `/status` to refresh pending requests.
 
-A new single-action button executes on the first click. If the original runtime question allows free text alongside choices, the dropdown offers **其他（自填）**. Enter that answer in the field for the same question. A question submits only when the owner presses the labeled submit button. Neither selecting a dropdown nor navigating a panel submits anything. Cards from earlier versions retain their original review semantics. A runtime request card is valid for 15 minutes. Use `/status` to refresh pending requests. Batch confirmations expire after five minutes.
-
-The receiver binds the application, owner, tenant, chat, original message and opaque card reference. Before writing, the client checks the target session and current turn, revision, queued draft or worker dispatch as appropriate. The host applies its own runtime fence and operation checks. An ambiguous result is never automatically retried. Inspect the original chat before repeating it.
+Keep the DM private. Before writing, the receiver verifies app, owner, tenant, chat, message, and card reference. The client rechecks the relevant session, turn, revision, queued draft, or worker dispatch. The host also validates each operation. If the outcome is uncertain, inspect the original chat. The service does not retry automatically.

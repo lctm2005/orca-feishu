@@ -1,19 +1,20 @@
 # Answer a pending Orca item from Feishu
 
-This optional client targets **Orca 1.4.305** on a Linux host already bound to loopback. Without a local pairing file, forms remain previews. Only enable this for a dedicated, trusted owner and a bot whose tasks may be resumed by that person.
+**English** · [简体中文](native-answers.zh-CN.md)  /  [Project home](../README.md)
+
+Use this guide for structured questions in `/needs` with up to five prompts. Forms open in preview mode until you pair an owner client. For questions from a running session or tool approvals, see [Live controls](runtime.md).
 
 ## What the owner sees
 
-1. Open `/needs` and choose an item with a structured question. Older cards may only support preview. Open a fresh one.
-2. Choose an option or select **其他（自填）** and write the answer directly below that question. Multi-select questions can combine offered choices with one custom answer. Nothing is preselected. The optional note at the end applies to the whole form and never overrides a choice.
-3. Tap **提交到原事项** once to submit and potentially resume work. A card issued with the old **核对答案** button still requires a second step.
-4. Look for **已提交** and an Orca event ID. When the result is uncertain, inspect the item before acting again.
-
-This flow covers structured Needs you items with up to five prompts. It uses the original question ID. The optional [runtime client](runtime.md) handles live tool approvals and session questions separately.
+1. Send `/needs` and open a fresh item card. Older cards may support preview only.
+2. Choose an answer or select **其他（自填）** (Other) and type directly below that question. A multi-select question accepts listed options plus one custom answer. No option is preselected.
+3. Add a note if needed. The final note applies to the entire form and never replaces an answer.
+4. Tap **提交到原事项** (Submit to original item) once. This can resume work. Older **核对答案** (Review answers) cards require a separate confirmation.
+5. Look for **已提交** (Submitted) and an Orca event ID. If the receipt is missing, inspect the original item before taking further action.
 
 ## Build the optional client
 
-The build imports the original [Orca client and reply formatter](https://github.com/stablyai/orca/tree/v1.4.305/src/shared) under the [upstream license](../native/orca-api.LICENSE). Use a clean, trusted source tree and Node 22.16+.
+Use the Linux host running Orca **1.4.305**, Node.js 22.16+, and a clean source tree. The build imports the [Orca client and reply formatter](https://github.com/stablyai/orca/tree/v1.4.305/src/shared) under the [upstream license](../native/orca-api.LICENSE).
 
 ```sh
 src="$HOME/.local/share/orca-feishu"
@@ -24,24 +25,40 @@ npm ci --prefix "$src/native" --ignore-scripts
 bash "$src/native/test-store.sh" "$upstream"
 ```
 
-The test exercises a disposable in-memory Orca store. It never opens your instance or sends a message.
+The script builds the client and tests an in-memory store. It leaves the running instance untouched and sends no messages.
 
 ## Pair on the Orca host
 
-**The pairing grants workspace access beyond answering questions.** Anyone with the file can exercise the underlying grant. Protect the entire OS account. Use a dedicated pairing per trust boundary. The code accepts only a direct loopback endpoint and does not request desktop control. The server itself must be configured separately.
+> [!WARNING]
+> **The device grant includes workspace access.** Anyone holding `answer.link` can use that grant. Protect the OS account, use a separate pairing for each trust boundary, and keep links out of logs and chat.
 
-Check that the existing server has a fixed `--bind 127.0.0.1`. On other configurations, creating a link may widen the listener. Check `orca-ide pair devices --environment local` before pairing. Orca may reuse an unused offer. Never consume an offer intended for another person or service. Do not publish or paste an access link into a chat.
+Confirm the server is already bound to `--bind 127.0.0.1`. Creating a link with other settings may broaden the listener. The client accepts a direct loopback connection only and requests no desktop control.
 
-With operator authorization, in a private instance directory, pipe the offer directly to the client. Do not run the command with shell tracing or logging of pipeline contents.
+Run `orca-ide pair devices --environment local` first. Orca can reuse an unused offer. If one belongs to another user or service, leave it untouched. With the operator’s authorization, disable shell tracing and pipe the offer directly into the client from the private instance directory.
 
 ```sh
-cd "$HOME/.local/state/orca-feishu/demo"
-umask 077
-test ! -e answer.link && orca-ide pair --environment local --address 127.0.0.1 --json | node "$src/native/client.cjs" pair
+(
+  set -e
+  cd "$HOME/.local/state/orca-feishu/demo"
+  umask 077
+  test ! -e answer.link
+  orca-ide pair --environment local --address 127.0.0.1 --json |
+    node "$src/native/client.cjs" pair
+)
 ```
 
-An `ok` response means the client checked host capabilities and saved the link. Check the new device in Orca's active links. The running bridge detects the file when it builds a new card. To disable, stop the instance, revoke that specific device in Orca, and remove its local link. Restart without the link to restore preview mode. Pausing reply forwarding does not revoke the pairing.
+After an `ok` response, verify the device in Orca’s active links. The receiver detects the saved file when it creates the next card. Open `/needs` again to check the submit button.
+
+## Disable pairing
+
+Stop the instance, revoke the specific device in Orca, and remove its local `answer.link`. Restart the instance and open a new card to verify preview mode. Sending `/detach` leaves the grant in place.
 
 ## Assurance and limits
 
-The bridge checks the owner, tenant, application and DM, the original message and a fresh callback reference. The form maps opaque option values back to the original labels. Just before writing, it checks the item's assignment, chat, version and question digest. The paired client reads the original item again, formats answers using Orca's own rules and sends the original UID, question event ID and deterministic request ID to [the native owner endpoint](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-items-owner-comment.ts). Orca rejects a replaced question and deduplicates a repeated request. Missing receipts are reconciled against item activity where possible. Uncertain attempts remain blocked to prevent duplicate actions. Contact the owner through Orca if recovery is needed.
+| Stage | Checks |
+| --- | --- |
+| Card callback | Validate app, tenant, owner, DM, original message, and fresh card reference. Map opaque option values back to the original labels. |
+| Before submission | Recheck assignment, chat, version, and question digest. The client rereads the item and uses Orca’s own answer formatter. |
+| Write and receipt | Send the item UID, question event ID, and deterministic request ID to the [native owner endpoint](https://github.com/stablyai/orca/blob/v1.4.305/src/main/runtime/rpc/methods/bots-items-owner-comment.ts). Orca rejects replaced questions and deduplicates repeated requests. |
+
+The service checks item activity for missing receipts when possible. If the outcome remains uncertain, it blocks another attempt. Ask the owner to inspect the original item in Orca.
