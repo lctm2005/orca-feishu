@@ -9,6 +9,12 @@ Follow an Orca Bot’s Home Chat from a private Feishu conversation. Check which
 
 Orca Feishu runs on your Orca host and connects to Feishu over an outbound WebSocket. Each instance binds one Feishu app to one owner, one bot, and one Home Chat. Only the host needs to stay online. No public inbound port or relay is required.
 
+> **Orca Feishu depends on [cc-connect](https://github.com/chenhg5/cc-connect). The required components are bundled, so no separate installation is needed.**
+>
+> The wizard uses the cc-connect CLI to create a bot by QR code. Our [gateway](docs/cc-gateway.md) builds on the cc-connect Feishu adapter to handle the WebSocket connection, messages, cards and attachments. Orca Feishu handles Home Chat sync, panels, answers and approvals. Orca manages sessions and runs tasks.
+>
+> Thanks to chenhg5 and the cc-connect community for their open-source work.
+
 [Quick start](#quick-start) · [Commands](#commands) · [Optional features](#optional-features) · [Troubleshooting](docs/architecture.md#diagnostics)
 
 > [!IMPORTANT]
@@ -22,7 +28,7 @@ Orca Feishu runs on your Orca host and connects to Feishu over an outbound WebSo
 npx orca-feishu@latest
 ```
 
-If npm prompts you to install the package, enter `y`. The installer verifies the archive for your CPU, installs under your account and opens a Chinese setup wizard. The npm package includes both Linux builds, the public cc-connect gateway and the QR tool. No sudo, compilation or separate GitHub download is required.
+If npm prompts you to install the package, enter `y`. The installer verifies the archive for your CPU, installs under your account and opens a Chinese setup wizard. The npm package includes both Linux builds. No sudo, compilation or separate GitHub download is required.
 
 1. **Pick an assistant** by number. The wizard discovers its Home Chat.
 2. **Scan the QR code** with the Feishu account that should receive replies. Check your organization before scanning.
