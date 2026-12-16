@@ -314,3 +314,19 @@ test("only bounded, explicit worker progress is shared with the folded card", as
   dock[0].progressNote = "x".repeat(300);
   assert.equal((await read()).workers[0].note.length, 180);
 });
+
+test("freeTextQuestionId gates Other for runtime choices", () => {
+  const row = { id: "test", options: [{ id: "a" }], multi: false, free: true };
+  const q = { id: "x", rev: 1, type: "question", questions: [row] };
+  const extra = { picks: [], other: "custom" };
+  assert.deepEqual(rt.answerFields(q, [extra]).answers, [
+    { questionId: "test", optionIds: [], other: "custom" },
+  ]);
+  assert.throws(() => rt.answerFields(q, [{ picks: ["a"], other: "bad" }]));
+  row.multi = true;
+  assert.deepEqual(rt.answerFields(q, [{ picks: ["a"], other: "B" }]).answers, [
+    { questionId: "test", optionIds: ["a"], other: "B" },
+  ]);
+  row.free = false;
+  assert.throws(() => rt.answerFields(q, [extra]));
+});

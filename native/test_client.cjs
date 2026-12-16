@@ -75,3 +75,34 @@ test("multiple picks follow Orca order", () => {
     /接受, 跳过/,
   );
 });
+
+test("explicit Other answers are bound to a single question", () => {
+  const ask = {
+    question: {
+      decisions: [
+        { question: "模型?", replies: [{ label: "Claude" }] },
+        { question: "范围?", replies: [{ label: "两类都查" }] },
+      ],
+    },
+  };
+  const entry = {
+    answers: [{ picks: [], other: "Codex" }, "两类都查"],
+    note: "仅调查",
+  };
+  assert.equal(format(ask, entry), "模型? → Codex\n范围? → 两类都查\n仅调查");
+  for (const bad of [
+    "Codex",
+    { picks: ["Claude"], other: "Codex" },
+    { picks: [], other: " " },
+    { picks: [], other: "x".repeat(501) },
+    { picks: ["X"], other: "Y" },
+  ])
+    assert.throws(() => format(ask, { ...entry, answers: [bad, "两类都查"] }));
+  ask.question.decisions[0].multi = true;
+  assert.ok(
+    format(ask, {
+      ...entry,
+      answers: [{ picks: ["Claude"], other: "Codex" }, "两类都查"],
+    }).includes("Claude, Codex"),
+  );
+});

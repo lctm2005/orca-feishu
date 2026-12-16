@@ -27,7 +27,17 @@ import quota
 import richtext
 import slash_menu
 import visible
-from cards import block, card, compact_text, draft, escaped, md, prose, pt
+from cards import (
+    OtherAnswerError,
+    block,
+    card,
+    compact_text,
+    draft,
+    escaped,
+    md,
+    prose,
+    pt,
+)
 from commands import Command, classify
 
 os.umask(0o077)
@@ -142,6 +152,7 @@ def plain_list(qs):
             dict(
                 prompt=q["prompt"],
                 options=labels,
+                other=bool(labels),
                 recommended=q.get("recommended"),
                 multi=bool(q.get("multi") or q.get("multiple")),
             )
@@ -196,6 +207,8 @@ def preview_card(name, ticket, result):
     for idx, (question, answer) in enumerate(
         zip(ticket["view"]["questions"], result["answers"]), 1
     ):
+        if isinstance(answer, dict):
+            answer = [*answer["picks"], answer["other"]]
         choice = "、".join(answer) if isinstance(answer, list) else answer
         rows.append(md(f"{idx}. {prose(question['prompt'])}\n\n**{escaped(choice)}**"))
     if result["note"].strip():
@@ -903,6 +916,8 @@ class App:
                 return self.receipt(mid, t, "原问题已变化，未提交。")
             try:
                 out = draft(dict(t["view"], ref=t["ref"]), e["fields"])
+            except OtherAnswerError as exc:
+                return self.send(str(exc))
             except (ValueError, KeyError, TypeError):
                 return self.send("表单信息不完整，请重新选择。")
             t.update(kind="preview", ref=secrets.token_hex(12))

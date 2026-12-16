@@ -142,7 +142,8 @@ class Flow(unittest.TestCase):
             {"initial_option", "initial_index", "selected_values"} & fields["q0"].keys()
         )
         self.assertEqual(
-            [o["text"]["content"] for o in fields["q0"]["options"]], ["保留", "取消"]
+            [o["text"]["content"] for o in fields["q0"]["options"]],
+            ["保留", "取消", "其他（自填）"],
         )
         self.assertEqual(fields["note"]["tag"], "input")
         self.assertEqual(fields["review"]["form_action_type"], "submit")

@@ -133,3 +133,32 @@ class CardProse(unittest.TestCase):
         view = live_cards.ask("test", q)
         self.assertIsNone(view.form)
         self.assertIn("完整问题", str(view.elements))
+
+
+class OtherRuntime(unittest.TestCase):
+    def test_only_when_supported(self):
+        row = dict(
+            id="q",
+            question="Pick",
+            multi=False,
+            options=[dict(id="a", label="A")],
+            free=True,
+        )
+        q = dict(type="question", source="worker", questions=[row])
+        self.assertIn("其他（自填）", str(live_cards.ask("lab", q).elements))
+        fields = dict(q0="other", other0="B")
+        self.assertEqual(
+            live_cards.review(q, fields)["review"][0]["answer"],
+            [{"picks": [], "other": "B"}],
+        )
+        row.update(multi=True)
+        self.assertEqual(
+            live_cards.review(q, dict(q0=["v0", "other"], other0="B"))["review"][0][
+                "answer"
+            ],
+            [{"picks": ["a"], "other": "B"}],
+        )
+        row.update(free=False, multi=False)
+        self.assertNotIn("其他（自填）", str(live_cards.ask("lab", q).elements))
+        with self.assertRaises(ValueError):
+            live_cards.review(q, fields)

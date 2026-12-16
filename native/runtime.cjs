@@ -406,14 +406,31 @@ function answerFields(q, a) {
       insist(x.free && typeof val === "string" && val.trim());
       return { questionId: x.id, optionIds: [], other: val };
     }
+    const custom = val && typeof val === "object" && !Array.isArray(val);
+    const picks = custom ? val.picks : val;
+    if (custom) {
+      insist(
+        x.free &&
+          Object.keys(val).length === 2 &&
+          typeof val.other === "string" &&
+          val.other.trim() &&
+          val.other.length <= 500 &&
+          !val.other.includes("\x00"),
+        "invalid",
+      );
+    }
     insist(
-      Array.isArray(val) &&
-        val.length &&
-        new Set(val).size === val.length &&
-        (x.multi || val.length === 1) &&
-        val.every((id) => x.options.some((o) => o.id === id)),
+      Array.isArray(picks) &&
+        (picks.length || custom) &&
+        new Set(picks).size === picks.length &&
+        (x.multi || picks.length + Number(!!custom) === 1) &&
+        picks.every((id) => x.options.some((o) => o.id === id)),
     );
-    return { questionId: x.id, optionIds: val };
+    return {
+      questionId: x.id,
+      optionIds: picks,
+      ...(custom ? { other: val.other.trim() } : {}),
+    };
   });
   return { ...base, answers };
 }

@@ -93,13 +93,15 @@ def submit(app, event, ticket):
     if not app.valid(ticket):
         return finish("原问题已变化，未提交。")
     if direct:
-        from cards import draft
+        from cards import OtherAnswerError, draft
 
         try:
             fields = draft(dict(ticket["view"], ref=ticket["ref"]), event.get("fields"))
             normalized = dict(ticket)
             offer(normalized, fields)
             entry = normalized["selection"]
+        except OtherAnswerError as exc:
+            return app.send(str(exc))
         except (TypeError, ValueError, KeyError):
             return app.send("请完整填写当前表单，尚未提交。")
     else:

@@ -467,6 +467,8 @@ class Live:
                 action = cards.review(t["form"], e.get("fields"))
                 if t.get("single_step"):
                     action = {"execute": action["review"][0]}
+            except cards.OtherAnswerError as exc:
+                return a.send(str(exc))
             except (KeyError, TypeError, ValueError):
                 return a.send("请完整填写当前表单。")
         else:

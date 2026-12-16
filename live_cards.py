@@ -4,7 +4,16 @@ import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from cards import block, compact_text, md, prose, pt
+from cards import (
+    OtherAnswerError,
+    add_other,
+    parse_picks,
+    block,
+    compact_text,
+    md,
+    prose,
+    pt,
+)
 from richtext import wire_size
 
 
@@ -573,6 +582,8 @@ def ask(name, q):
                 placeholder=pt("填写答案"),
             )
         fields.append(f)
+        if x["options"] and x["free"]:
+            add_other(fields, i)
     fields.append(
         dict(
             tag="button",
@@ -590,26 +601,24 @@ def ask(name, q):
 
 
 def review(q, fields):
-    if not isinstance(fields, dict) or set(fields) != {
-        "q" + str(i) for i in range(len(q["questions"]))
-    }:
+    required = {f"q{i}" for i in range(len(q["questions"]))}
+    optional = {
+        f"other{i}" for i, x in enumerate(q["questions"]) if x["options"] and x["free"]
+    }
+    if (
+        not isinstance(fields, dict)
+        or not required <= set(fields) <= required | optional
+    ):
         raise ValueError()
     payload = []
     labels = []
     for i, x in enumerate(q["questions"]):
-        val = fields["q" + str(i)]
+        val = fields[f"q{i}"]
         if x["options"]:
-            opts = {"v" + str(j): opt for j, opt in enumerate(x["options"])}
-            choices = val if x["multi"] else [val]
-            if (
-                not isinstance(choices, list)
-                or not choices
-                or len(choices) != len(set(choices))
-            ):
-                raise ValueError()
-            chosen = [opts[k] for k in choices]
-            payload.append([o["id"] for o in chosen])
-            label = "、".join(o["label"] for o in chosen)
+            chosen, extra = parse_picks(fields, i, x["options"], x["multi"], x["free"])
+            ids = [o["id"] for o in chosen]
+            payload.append({"picks": ids, "other": extra} if extra else ids)
+            label = "、".join([o["label"] for o in chosen] + ([extra] if extra else []))
         else:
             if not isinstance(val, str) or not val.strip() or len(val) > 1000:
                 raise ValueError()

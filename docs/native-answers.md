@@ -5,7 +5,7 @@ This optional client targets **Orca 1.4.305** on a Linux host already bound to l
 ## What the owner sees
 
 1. Open `/needs` and choose an item with a structured question. Older cards may only support preview. Open a fresh one.
-2. Choose the answers in the dropdowns and add an optional note. Nothing is preselected.
+2. Choose an option or select **其他（自填）** and write the answer directly below that question. Multi-select questions can combine offered choices with one custom answer. Nothing is preselected. The optional note at the end applies to the whole form and never overrides a choice.
 3. Tap **提交到原事项** once to submit and potentially resume work. A card issued with the old **核对答案** button still requires a second step.
 4. Look for **已提交** and an Orca event ID. When the result is uncertain, inspect the item before acting again.
 

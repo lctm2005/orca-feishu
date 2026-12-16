@@ -88,6 +88,23 @@ function format(item, entry) {
   const picks = decisions.map((d, i) => {
     const a = answers[i],
       options = d.replies.map((x) => x.label);
+    if (a && typeof a === "object" && !Array.isArray(a)) {
+      const { picks, other } = a;
+      check(
+        options.length > 0 &&
+          Object.keys(a).length === 2 &&
+          typeof other === "string" &&
+          other.trim() &&
+          other.length <= 500 &&
+          !other.includes("\x00") &&
+          Array.isArray(picks) &&
+          (d.multi || picks.length === 0) &&
+          new Set(picks).size === picks.length &&
+          picks.every((x) => options.includes(x)),
+        "choice",
+      );
+      return api.botItemPicksText(d.replies, new Set(picks), other);
+    }
     if (Array.isArray(a)) {
       check(
         d.multi &&

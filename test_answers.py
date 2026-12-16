@@ -146,3 +146,70 @@ class Answers(unittest.TestCase):
         self.a.inbound(dict(e, msg="om_2"))
         self.writer.assert_called_once()
         self.assertIn("未重复提交", str(self.cards[-1]))
+
+    def test_other_is_an_answer_not_a_note(self):
+        questions = [
+            dict(prompt="选择模型", options=[{"label": "Claude"}]),
+            dict(prompt="范围", options=[{"label": "两类都查"}, {"label": "一种"}]),
+        ]
+        self.a.detail = lambda n: dict(
+            item=self.item,
+            events=[dict(id="e1", data={"ask": {"questions": questions}})],
+        )
+        self.a.editing = "om_1"
+        self.a.item_card(self.item["number"])
+        self.a.editing = None
+        ticket = self.a.get("card:om_1")
+        form = next(
+            el for el in self.cards[-1]["body"]["elements"] if el["tag"] == "form"
+        )
+        by_name = {x["name"]: x for x in form["elements"] if "name" in x}
+        for index in (0, 1):
+            self.assertEqual(by_name[f"q{index}"]["options"][-1]["value"], "other")
+            self.assertNotIn("initial_option", by_name[f"q{index}"])
+            self.assertFalse(by_name[f"other{index}"].get("required"))
+        data = dict(q0="other", other0=" Codex ", q1="v0", other1="", note="仅调查")
+        click = dict(
+            self.click, tag="button", name="answer_" + ticket["ref"], fields=data
+        )
+        self.a.inbound(dict(click, tag="select_static"))
+        self.writer.assert_not_called()
+        self.a.inbound(click)
+        self.a.inbound(click)
+        self.writer.assert_called_once()
+        sent = self.writer.call_args.args[0]
+        self.assertEqual(sent["answers"], [{"picks": [], "other": "Codex"}, "两类都查"])
+        self.assertEqual(sent["note"], "仅调查")
+
+    def test_other_incomplete_and_conflict_allow_correction(self):
+        ticket = self.a.get("card:om_1")
+        e = dict(self.click, tag="button", name="answer_" + ticket["ref"])
+        for fields in [
+            {"q0": "other", "note": "Codex"},
+            {"q0": "other", "other0": "   "},
+            {"q0": "other", "other0": "x" * 501},
+            {"q0": "v0", "other0": "Codex"},
+            {"q0": "v0", "other2": "Codex"},
+            {"q0": ["v0", "other"], "other0": "Codex"},
+            {"q0": "other", "other0": "a\x00b"},
+        ]:
+            self.a.inbound(dict(e, fields=fields))
+            self.writer.assert_not_called()
+            self.assertEqual(self.a.get("card:om_1"), ticket)
+        self.a.inbound(dict(e, fields={"q0": "v1", "other0": ""}))
+        self.writer.assert_called_once()
+
+    def test_multiple_other_and_preview(self):
+        qs = [dict(prompt="语言", multi=True, options=[{"label": "A"}, {"label": "B"}])]
+        self.a.detail = lambda n: dict(
+            item=self.item, events=[dict(id="e1", data={"ask": {"questions": qs}})]
+        )
+        self.a.editing = "om_1"
+        self.a.item_card(self.item["number"])
+        self.a.editing = None
+        e = self.preview({"q0": ["v1", "other"], "other0": "C"})
+        self.assertIn("B、C", str(self.cards[-1]))
+        self.a.inbound(e)
+        self.assertEqual(
+            self.writer.call_args.args[0]["answers"], [{"picks": ["B"], "other": "C"}]
+        )
