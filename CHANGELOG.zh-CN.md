@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **简体中文** · [项目首页](README.zh-CN.md)
 
-## 未发布
+## [0.2.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) · 2026-12-22
 
 ### 新增
 
@@ -12,7 +12,7 @@
 
 ### 升级说明
 
-现有部署默认行为不变。评审接力需要独立私有配置、已登录的 Lark CLI 配置档和 zstd。启动定时器前，请先预览绑定结果。
+运行 `npx orca-feishu@0.2.0 --no-setup` 升级本机文件。现有部署默认行为不变。评审接力需要独立私有配置、已登录的 Lark CLI 配置档和 zstd。启动定时器前，请先预览绑定结果。
 
 ## [0.1.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.1.0) · 2026-12-16
 

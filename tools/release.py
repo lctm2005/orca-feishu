@@ -73,6 +73,12 @@ def package(opts, arch):
             )
         for name in ["LICENSE", "SECURITY.md", "README.md", "README.zh-CN.md"]:
             shutil.copyfile(ROOT / name, app / name)
+        for name in ("CHANGELOG.md", "CHANGELOG.zh-CN.md"):
+            shutil.copyfile(ROOT / name, app / name)
+        (app / "docs").mkdir()
+        for pattern in ("*.md", "orca-feishu-review@.*"):
+            for doc in (ROOT / "docs").glob(pattern):
+                shutil.copyfile(doc, app / "docs" / doc.name)
         (app / "VERSION").write_text(opts.version + "\n")
         (app / "orca-feishu").write_text(
             '#!/bin/sh\nset -eu\nexec python3 -B "$(dirname "$(readlink -f "$0")")/cli.py" "$@"\n'

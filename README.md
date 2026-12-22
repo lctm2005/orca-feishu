@@ -96,12 +96,14 @@ The release includes the native client. Native answers, approvals and images req
 
 - [Native answers](docs/native-answers.md) and [live controls](docs/runtime.md)
 - [Internal groups and thread routing](docs/groups.md)
-- [Review thread handoff](#review-thread-handoff-unreleased)
+- [Review thread handoff](#review-thread-handoff)
 - [Attachments, quotations and advanced deployment](docs/cc-gateway.md)
 
-### Review thread handoff (unreleased)
+### Review thread handoff
 
 Who gets feedback that arrives after a developer finishes a task? Enable `orca-feishu review` to follow registered Feishu threads for 14 days. During an active dispatch, the service waits for the original chat to become idle. Once the dispatch ends, it notifies the coordinating bot’s Home Chat.
+
+Run `npx orca-feishu@0.2.0 --no-setup` to upgrade local files without restarting services. Timer templates are bundled under `~/.local/share/orca-feishu-cli/current/docs/`.
 
 This optional job polls through an authenticated `lark-cli` profile without opening another WebSocket. Notifications contain only IDs and a count. Follow the [setup guide](docs/review.md) to prepare a private configuration and preview matched threads before enabling the separate timer. The DM command `/detach` leaves this timer running.
 

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [README](README.md)
 
-## Unreleased
+## [0.2.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) · 2026-12-22
 
 ### Added
 
@@ -12,7 +12,7 @@
 
 ### Upgrade notes
 
-Existing installations keep their current behavior. Review handoff requires a separate private configuration, an authenticated Lark CLI profile, and zstd. Preview the binding before starting the timer.
+Run `npx orca-feishu@0.2.0 --no-setup` to upgrade the local files. Existing installations keep their current behavior. Review handoff requires a separate private configuration, an authenticated Lark CLI profile, and zstd. Preview the binding before starting the timer.
 
 ## [0.1.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.1.0) · 2026-12-16
 
