@@ -15,7 +15,7 @@ Orca Feishu 部署在运行 Orca 的主机上，通过 WebSocket 主动连接飞
 >
 > 感谢 chenhg5 和 cc-connect 社区的开源贡献。
 
-[快速开始](#快速开始) · [常用命令](#常用命令) · [可选功能](#可选功能) · [故障排查](docs/architecture.zh-CN.md#故障排查)
+[快速开始](#快速开始) · [常用命令](#常用命令) · [可选功能](#可选功能) · [故障排查](docs/architecture.zh-CN.md#故障排查) · [更新日志](CHANGELOG.zh-CN.md)
 
 > [!IMPORTANT]
 > **普通私聊消息可能触发 Bot 在其权限范围内执行任务。** 首次体验建议发送 `/panel`，浏览面板不会启动新任务。开启同步后，主会话中所有新增的可见回复都可能发到私聊，包括从其他入口发起的任务。接入前请了解[服务读取和保存的数据](SECURITY.zh-CN.md)。
@@ -96,8 +96,18 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 - [原生事项作答](docs/native-answers.zh-CN.md)与[实时控制](docs/runtime.zh-CN.md)
 - [内部群聊与话题隔离](docs/groups.zh-CN.md)
-- [可选的跨会话评审接力](docs/review.zh-CN.md)
+- [跨会话评审接力](#跨会话评审接力未发布)
 - [附件、引用消息和进阶部署](docs/cc-gateway.zh-CN.md)
+
+### 跨会话评审接力（未发布）
+
+开发会话结束后，谁来接收迟到的评审意见？启用 `orca-feishu review` 后，服务会跟踪已登记的飞书话题 14 天。原派工仍在进行时，服务等开发会话空闲再提醒。派工结束后，提醒交给发起任务的 Bot 主会话。
+
+该功能默认关闭。它通过已登录的 `lark-cli` 只读轮询，不会再开一条飞书长连接。提醒只包含标识符和数量。按[部署指南](docs/review.zh-CN.md)准备配置后，先预览匹配到的话题，再启用独立定时器。原有私聊的 `/detach` 不会停用此定时器。
+
+```sh
+orca-feishu review preview --config "$HOME/.local/state/orca-feishu/review-example/review.toml"
+```
 
 ## 项目信息
 
