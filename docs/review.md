@@ -1,0 +1,49 @@
+# Review thread handoff
+
+[简体中文](review.zh-CN.md) · [Project](../README.md)
+
+The optional `orca-feishu review` job checks registered Feishu threads and notifies their originating Orca chat. Completed or failed dispatches route to the original coordinator's pinned Home Chat. A busy or ambiguous recipient stays pending. No extra WebSocket or Feishu write API is needed.
+
+## Scope and trust
+
+Use a trusted, dedicated Linux account. The named Lark profile reads the entire registered thread as the configured owner. Pin the sending app, group, reviewer app IDs or user open IDs, local bot and its Home Chat. Only direct, local Claude chat dispatches from that Home Chat are discovered. The job checks dispatch, task, session, workspace and journal generation. A group message, MR number or recent terminal cannot choose a recipient.
+
+A successful send with a brr-send receipt is recognized automatically. Other senders can run the following as a separate Bash tool call in the original dispatched chat immediately after a confirmed send. Leave its complete output in the journal. A standalone shell cannot bind a chat.
+
+```sh
+orca-feishu review receipt --config "$D/review.toml" --root om_example01
+```
+
+The app and root are read back before delivery. A same-app reply needs independent Botmux session and final delivery evidence in the matching app, chat, root and thread. Missing evidence fails closed. The notification carries IDs and a count only. It does not pass through group text, approve actions or write to Feishu. Existing DM sync may mirror an agent's answer to the owner. Local Orca dispatch and journal tables and Botmux session and delivery records are version-dependent. Preview after upgrades.
+
+## Setup
+
+Use Python 3.11+, zstd, orca-ide and an authenticated lark-cli with thread read access. Set `D="$HOME/.local/state/orca-feishu/review-example"`. Create a dedicated directory with mode 0700 and a review.toml file with mode 0600. Replace the synthetic IDs using local bot list, bot chats and the selected profile's auth status.
+
+```toml
+bot = "00000000-0000-0000-0000-000000000001"
+home = "00000000-0000-0000-0000-000000000002"
+profile = "review"
+app = "cli_example01"
+owner = "ou_example01"
+chat = "oc_example01"
+reviewers = ["cli_example02"]
+```
+
+Inspect the [service](orca-feishu-review@.service) and [timer](orca-feishu-review@.timer) paths before enabling. Adjust PATH and the binary location for your installation.
+
+```sh
+orca-feishu review preview --config "$D/review.toml"
+orca-feishu review init --config "$D/review.toml"
+install -d "$HOME/.config/systemd/user"
+install -m 600 docs/orca-feishu-review@.{service,timer} "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user enable --now orca-feishu-review@review-example.timer
+orca-feishu review status --config "$D/review.toml"
+```
+
+Init baselines receipts from the previous day without replaying history. Watches last 14 days from submission. Polling starts at about one minute and slows to ten minutes after six idle hours and hourly after one day. Changes settle for 90 seconds and notifications for a thread are spaced at least ten minutes apart. Short-lived waits have independent cursors.
+
+## Operations
+
+Keep review-state.json private. It stores IDs, fingerprints, timestamps and receipts. An intent is persisted before sending. A request ID means acceptance only. Check the intended chat before acknowledging an uncertain delivery via `review ack --config … --root …`. Conflicting ownership stops routing. Use `review close --config … --root …` to stop one watch. To stop all watches, disable the timer with `systemctl --user disable --now orca-feishu-review@review-example.timer` and stop the matching service. Use a fresh directory for a different binding.

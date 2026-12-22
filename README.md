@@ -96,6 +96,7 @@ The release includes the native client. Native answers, approvals and images req
 
 - [Native answers](docs/native-answers.md) and [live controls](docs/runtime.md)
 - [Internal groups and thread routing](docs/groups.md)
+- [Optional review thread handoff](docs/review.md)
 - [Attachments, quotations and advanced deployment](docs/cc-gateway.md)
 
 ## Project

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check registered Orca Feishu review threads (%i)
+
+[Timer]
+OnStartupSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

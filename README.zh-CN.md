@@ -96,6 +96,7 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 - [原生事项作答](docs/native-answers.zh-CN.md)与[实时控制](docs/runtime.zh-CN.md)
 - [内部群聊与话题隔离](docs/groups.zh-CN.md)
+- [可选的跨会话评审接力](docs/review.zh-CN.md)
 - [附件、引用消息和进阶部署](docs/cc-gateway.zh-CN.md)
 
 ## 项目信息

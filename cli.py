@@ -563,8 +563,12 @@ def select_instance(argument):
 
 
 def main():
+    if sys.argv[1:2] == ["review"]:
+        import review
+
+        return review.main(sys.argv[2:])
     parser = argparse.ArgumentParser(
-        prog="orca-feishu", description="将本机 Orca 助手接入飞书"
+        prog="orca-feishu", description="将本机 Orca 助手接入飞书。评审接力见 orca-feishu review --help"
     )
     parser.add_argument(
         "action",
