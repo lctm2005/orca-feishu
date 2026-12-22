@@ -15,7 +15,7 @@ Orca Feishu runs on your Orca host and connects to Feishu over an outbound WebSo
 >
 > Thanks to chenhg5 and the cc-connect community for their open-source work.
 
-[Quick start](#quick-start) · [Commands](#commands) · [Optional features](#optional-features) · [Troubleshooting](docs/architecture.md#diagnostics)
+[Quick start](#quick-start) · [Commands](#commands) · [Optional features](#optional-features) · [Troubleshooting](docs/architecture.md#diagnostics) · [Changelog](CHANGELOG.md)
 
 > [!IMPORTANT]
 > **Ordinary messages can start work with the bot’s permissions.** Use `/panel` to explore without starting a turn. While connected, your DM can receive any new visible reply in the Home Chat, including replies to tasks started elsewhere. Review [what the service reads and stores](SECURITY.md) before connecting.
@@ -96,7 +96,18 @@ The release includes the native client. Native answers, approvals and images req
 
 - [Native answers](docs/native-answers.md) and [live controls](docs/runtime.md)
 - [Internal groups and thread routing](docs/groups.md)
+- [Review thread handoff](#review-thread-handoff-unreleased)
 - [Attachments, quotations and advanced deployment](docs/cc-gateway.md)
+
+### Review thread handoff (unreleased)
+
+Who gets feedback that arrives after a developer finishes a task? Enable `orca-feishu review` to follow registered Feishu threads for 14 days. During an active dispatch, the service waits for the original chat to become idle. Once the dispatch ends, it notifies the coordinating bot’s Home Chat.
+
+This optional job polls through an authenticated `lark-cli` profile without opening another WebSocket. Notifications contain only IDs and a count. Follow the [setup guide](docs/review.md) to prepare a private configuration and preview matched threads before enabling the separate timer. The DM command `/detach` leaves this timer running.
+
+```sh
+orca-feishu review preview --config "$HOME/.local/state/orca-feishu/review-example/review.toml"
+```
 
 ## Project
 
