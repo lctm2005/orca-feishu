@@ -96,12 +96,14 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 - [原生事项作答](docs/native-answers.zh-CN.md)与[实时控制](docs/runtime.zh-CN.md)
 - [内部群聊与话题隔离](docs/groups.zh-CN.md)
-- [跨会话评审接力](#跨会话评审接力未发布)
+- [跨会话评审接力](#跨会话评审接力)
 - [附件、引用消息和进阶部署](docs/cc-gateway.zh-CN.md)
 
-### 跨会话评审接力（未发布）
+### 跨会话评审接力
 
 开发会话结束后，谁来接收迟到的评审意见？启用 `orca-feishu review` 后，服务会跟踪已登记的飞书话题 14 天。原派工仍在进行时，服务等开发会话空闲再提醒。派工结束后，提醒交给发起任务的 Bot 主会话。
+
+已有安装可运行 `npx orca-feishu@0.2.0 --no-setup` 升级文件，不会重启服务。定时器模板随安装包提供，位于 `~/.local/share/orca-feishu-cli/current/docs/`。
 
 该功能默认关闭。它通过已登录的 `lark-cli` 只读轮询，不会再开一条飞书长连接。提醒只包含标识符和数量。按[部署指南](docs/review.zh-CN.md)准备配置后，先预览匹配到的话题，再启用独立定时器。原有私聊的 `/detach` 不会停用此定时器。
 
