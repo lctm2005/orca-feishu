@@ -5,9 +5,9 @@
 [![测试](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml/badge.svg)](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**在飞书里接着用 Orca。** 离开电脑后，在私聊里看进度、补要求、回答问题。代码送审后，即使隔天才收到反馈，Orca Feishu 也能找到该提醒的会话。
+**在飞书里接着用 Orca。** 离开电脑后，在私聊里看进度、补要求、回答问题。代码送审后，就算评审意见隔天才到，也不用你手动转发。
 
-[快速开始](#快速开始) · [常用命令](#常用命令) · [可选功能](#可选功能) · [故障排查](docs/architecture.zh-CN.md#故障排查) · [更新日志](CHANGELOG.zh-CN.md)
+[快速开始](#快速开始) · [部署架构](#部署架构) · [常用命令](#常用命令) · [可选功能](#可选功能) · [故障排查](docs/architecture.zh-CN.md#故障排查) · [更新日志](CHANGELOG.zh-CN.md)
 
 ## 换到手机，接着聊同一个任务
 
@@ -19,22 +19,32 @@
 - **需要拍板**时发 `/needs`，打开待处理事项。[配对客户端](docs/native-answers.zh-CN.md)后，点「提交到原事项」并核对回执。配对前仅可预览。
 - **任务执行中**，可用[实时控制](docs/runtime.zh-CN.md)批准单次工具调用或叫停任务。
 
-## 评审意见隔天才到，谁来跟进？
+## 跨会话评审接力
 
-周一，Bot 把修复任务交给一个开发会话。开发会话修好重复下单的问题，把改动发到飞书群里送审。周二，评审者在原话题追问「两个请求同时重试呢？」这时开发任务可能早已结束。
+周一，Orca 把修复方案发到飞书群里送审。周二，评审者追问「两个请求同时重试呢？」**你不用翻出昨天的会话，再把问题转发过去。**
 
-![飞书评审话题示意图。周一发出修复，周二评审者追问并发重试。](docs/review-handoff.zh-CN.svg) ![评审接力示意图。派工进行中，等原开发会话空闲再提醒。派工已结束，提醒发起派工的 Bot 主会话。](docs/review-routing.zh-CN.svg)
+![飞书评审话题示意图。周一发出修复，周二评审者追问并发重试。](docs/review-handoff.zh-CN.svg) ![任务还在进行时，等原开发会话空闲再提醒。任务结束后，提醒发起任务的 Bot。](docs/review-routing.zh-CN.svg)
 
-[评审接力](#跨会话评审接力)会按派工记录选择提醒对象。任务进行中，等**原开发会话**空闲再提醒。派工结束后，提醒**发起任务的 Bot 主会话**。你不用再翻会话记录、手动转发反馈。
+任务还在进行，就提醒**原开发会话**。任务已经结束，就提醒**发起任务的 Bot**。
 
-这项功能默认关闭，开启后从首次送审起跟踪已登记的话题 **14 天**。提醒只带话题 ID、原会话 ID 和变更数量，请接收方只读核对。服务不会把群聊正文当作指令，也不会自动批准或合并代码。
+[开启评审接力](docs/review.zh-CN.md#开通)后，服务从首次送审起跟踪已登记的话题 14 天，只发提醒，不自动批准或合并代码。
+
+## 部署架构
+
+**只需在运行 Orca 的主机上安装 Orca Feishu。** 手机和电脑用飞书即可。主机主动连接飞书，无需开放公网入站端口或部署中继服务。
+
+![飞书私聊通过长连接与 Orca 双向同步。可选的评审接力通过 lark-cli 读取已登记的话题。两项服务与 Orca 在同一台 Linux 主机上。](docs/deployment.zh-CN.svg)
+
+私聊通过飞书网关收发消息，`/connect` 开启主会话同步。评审接力默认关闭，开启后独立检查评审话题。私聊发送 `/detach` 不会停止评审提醒。[查看数据流和权限](docs/architecture.zh-CN.md)
 
 ## 快速开始
 
 > [!IMPORTANT]
 > **普通私聊消息可能触发 Bot 在其权限范围内执行任务。** 首次体验建议发送 `/panel`，浏览面板不会启动新任务。开启同步后，主会话中所有新增的可见回复都可能发到私聊，包括从其他入口发起的任务。接入前请了解[服务读取和保存的数据](SECURITY.zh-CN.md)。
 
-**在运行 Orca 的 Linux 主机上，用同一个系统账号执行以下命令。** 主机保持在线即可，无需开放公网入站端口。支持 x86_64 和 ARM64。请先在 Orca 里打开一个助手的主会话。需要 Node.js 18+（含 npx）、Python 3.11+、tar 和 sha256sum。
+**一键安装仅支持 Linux（x86_64 或 ARM64）。** 你可以在 Mac 上用飞书和已部署的 Bot 聊天。如果 Orca 只运行在 Mac 上，当前的 [v0.2.0 发布包](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) 不适用，`npx` 和安装脚本都会在 macOS 上退出。
+
+先在 Orca 打开助手的主会话，再用运行 Orca 的系统账号执行以下命令。需要 Node.js 18+（含 npx）、Python 3.11+、tar 和 sha256sum。
 
 ```sh
 npx orca-feishu@latest
@@ -80,7 +90,8 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 | 再配一个助手，或继续上次扫码 | `orca-feishu setup` |
 | 看已配置的助手和服务状态 | `orca-feishu status` |
 | 检查 Orca、网关和 Node.js | `orca-feishu doctor` |
-| 暂停或重启服务，保留配对 | `orca-feishu stop` 或 `orca-feishu restart` |
+| 停止服务，保留配对 | `orca-feishu stop` |
+| 重启服务 | `orca-feishu restart` |
 | 以后再开通原生答题、审批和图片 | `orca-feishu controls` |
 
 **已有飞书自建应用？** 在第 2 步选「绑定已有自建应用」。仅此路径需要管理员提供应用凭据。先停掉这个应用的其他接收器，确保机器人已发布并订阅消息和卡片回调。向导通过私聊识别本人，自动填写用户、租户和会话信息。
@@ -89,16 +100,32 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 ## 常用命令
 
-在私聊中输入 `/` 可查看 15 个常用命令。首次验证应用绑定时，服务会补齐缺失的菜单项，保留已有命令的名称和描述。注册菜单需要 `application:app_slash_command:read` 和 `application:app_slash_command:write` 权限。没有这些权限时，仍可手动输入完整命令。
+在飞书私聊输入 `/` 打开菜单。最后四条命令需要开启[实时控制](docs/runtime.zh-CN.md)。
 
-| 在私聊中发送 | 作用 |
+| 私聊命令 | 作用 |
 | --- | --- |
-| `/panel` · `/help` | 打开交互面板或命令帮助。浏览面板不改变同步状态。 |
-| `/needs` · `/active` · `/closed 2` | 分别查看待本人处理的事项、进行中的事项或已关闭事项的第 2 页。 |
-| `/item 42` | 打开第 42 号事项。客户端配对前，答案仅供预览。 |
-| `/plans` · `/ideas` | 查看自动化运行记录或建议。 |
-| `/status` | 查看文字摘要。启用实时控制后可查看任务详情。 |
-| `/connect` · `/detach` | 开启或暂停同步。已连接时重复发送 `/connect` 会保留当前同步位置。 |
+| `/panel` | 打开交互面板。浏览不会启动任务或改变同步状态。 |
+| `/help` | 查看命令帮助。 |
+| `/needs` | 列出需要你回答的事项。 |
+| `/active` | 查看进行中的事项。 |
+| `/closed 2` | 查看已关闭事项的第 2 页。省略页码从第 1 页开始。 |
+| `/item 42` | 打开第 42 号事项。配对前只能预览答案。 |
+| `/plans` | 查看自动化计划和运行记录。 |
+| `/ideas` | 查看 Orca 的建议。 |
+| `/connect` | 开始同步主会话的新回复。重复发送会保留同步位置。 |
+| `/detach` | 暂停私聊同步，正在执行的任务继续运行。 |
+| `/status` | 查看状态摘要。开启实时控制后可查看任务详情和待审批请求。 |
+| `/stop` | 选择要停止的当前任务或子任务。 |
+| `/queue` | 查看排队中的消息。 |
+| `/cancel` | 选择一条可撤回的排队消息。 |
+| `/steer 先补测试` | 同步开启时，向正在运行的任务补充要求。 |
+
+<details>
+<summary>菜单里找不到命令？</summary>
+
+首次验证应用绑定时，服务会补齐缺失的菜单项，保留已有命令的名称和描述。注册菜单需要 `application:app_slash_command:read` 和 `application:app_slash_command:write` 权限。没有这些权限时，仍可手动输入完整命令。
+
+</details>
 
 首次发送普通消息也会开启同步，并将消息转交给主会话。发送 `/detach` 后，接收器会拒绝转交普通消息。请先发送 `/connect`，再重新发送消息。恢复同步时只接收新的回复，不补发暂停期间的内容。**暂停同步不会停止正在执行的任务，也不会撤销授权。**
 
@@ -108,24 +135,12 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 - [原生事项作答](docs/native-answers.zh-CN.md)与[实时控制](docs/runtime.zh-CN.md)
 - [内部群聊与话题隔离](docs/groups.zh-CN.md)
-- [跨会话评审接力](#跨会话评审接力)
+- [跨会话评审接力](docs/review.zh-CN.md)适用于主会话直接派发的本机 Claude 会话。
 - [附件、引用消息和进阶部署](docs/cc-gateway.zh-CN.md)
-
-### 跨会话评审接力
-
-支持主会话直接派发的本机 Claude 会话。请准备已登录的 `lark-cli` 和 zstd，按[部署指南](docs/review.zh-CN.md)配置群、发送应用和评审者。先预览匹配到的话题，核对归属后再初始化并启用独立定时器。
-
-已有安装可运行 `npx orca-feishu@0.2.0 --no-setup` 升级文件，不会重启服务。定时器模板随安装包提供，位于 `~/.local/share/orca-feishu-cli/current/docs/`。
-
-定时器通过 `lark-cli` 只读轮询，无需第二条飞书长连接。私聊发送 `/detach` 不会停用定时器。
-
-```sh
-orca-feishu review preview --config "$HOME/.local/state/orca-feishu/review-example/review.toml"
-```
 
 ## 项目信息
 
-Orca Feishu 部署在运行 Orca 的主机上，通过 WebSocket 主动连接飞书。每个实例绑定一个飞书应用、一位使用者、一个 Orca Bot 和一个主会话。只要主机在线，就能持续接收回复，无需开放公网入站端口或部署中继服务。
+每个实例绑定一个飞书应用、一位使用者、一个 Orca Bot 和一个主会话。
 
 > **飞书接入依赖 [cc-connect](https://github.com/chenhg5/cc-connect)，安装包已内置所需组件，无需另装。**
 >

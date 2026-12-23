@@ -7,7 +7,7 @@
 
 **Pick up your Orca session in Feishu.** Check progress, send a follow-up or answer a blocking question from your phone. If review feedback arrives the next day, Orca Feishu can route a reminder to the right chat.
 
-[Quick start](#quick-start) · [Commands](#commands) · [Optional features](#optional-features) · [Troubleshooting](docs/architecture.md#diagnostics) · [Changelog](CHANGELOG.md)
+[Quick start](#quick-start) · [Deployment](#deployment) · [Commands](#commands) · [Optional features](#optional-features) · [Troubleshooting](docs/architecture.md#diagnostics) · [Changelog](CHANGELOG.md)
 
 ## Continue a desktop task from your phone
 
@@ -19,22 +19,32 @@ You ask Orca why one payment created two orders, then head out. Send `/connect` 
 - **Make a decision** with `/needs`. Preview your answer, or [pair a client](docs/native-answers.md) to submit it to the original item and check the receipt.
 - **Intervene** with [live controls](docs/runtime.md) to approve a single tool call or stop a task.
 
-## Who gets a review comment the next day?
+## Review thread handoff
 
-On Monday, your bot assigns the fix to a developer chat, which posts it for review in a Feishu group. On Tuesday, a reviewer asks, “What if two retries arrive at the same time?” The developer task may already be over.
+On Monday, Orca posts the fix for review in a Feishu group. On Tuesday, someone asks, “What if two retries arrive at the same time?” **You don’t have to find yesterday’s chat and forward the question.**
 
-![Example review thread. A fix is submitted on Monday. A reviewer asks about concurrent retries on Tuesday.](docs/review-handoff.svg) ![Review handoff. An active dispatch waits for the developer chat to be idle. Once the dispatch ends, the coordinating bot’s Home Chat gets the reminder.](docs/review-routing.svg)
+![Example review thread. A fix is submitted on Monday. A reviewer asks about concurrent retries on Tuesday.](docs/review-handoff.svg) ![While the task is active, the developer chat gets the reminder once idle. Afterward, the bot that assigned the task gets it in Home Chat.](docs/review-routing.svg)
 
-[Review handoff](#review-thread-handoff) saves you from tracking down the old session and forwarding the comment. While the dispatch is active, it waits for the **original developer chat** to become idle before sending a reminder. Once the dispatch ends, the reminder goes to the **coordinating bot’s Home Chat**.
+If the task is still active, the **original developer chat** gets a reminder when idle. Once the task ends, it goes to **the bot that assigned the work**.
 
-This opt-in feature follows each registered thread for **14 days** from the first submission. The reminder asks for a read-only check and includes only the thread ID, original chat ID and change count. Group text stays out of the prompt. The service never approves or merges code.
+Handoff tracks each registered thread for 14 days from submission. It sends reminders without approving or merging code. [Enable review handoff](docs/review.md#setup)
+
+## Deployment
+
+**Install Orca Feishu on the host that runs Orca.** All you need on your phone or computer is Feishu. The host connects out to Feishu, so you don’t need a public inbound port or a relay.
+
+![A Linux host runs Orca and Orca Feishu together. The gateway exchanges private messages over WebSocket. An optional job reads registered review threads through lark-cli.](docs/deployment.svg)
+
+The gateway handles DMs. Send `/connect` to follow Home Chat. Review handoff is off by default and checks threads independently when enabled. Sending `/detach` in a DM leaves review reminders running. [Explore the data flow](docs/architecture.md)
 
 ## Quick start
 
 > [!IMPORTANT]
 > **Ordinary messages can start work with the bot’s permissions.** Use `/panel` to explore without starting a turn. While connected, your DM can receive any new visible reply in the Home Chat, including replies to tasks started elsewhere. Review [what the service reads and stores](SECURITY.md) before connecting.
 
-**Run this on the Linux host running Orca, as the same OS user.** Open your assistant’s Home Chat in Orca first. The installer supports x86-64 and ARM64 and needs Node.js 18+ with npx, Python 3.11+, tar and sha256sum.
+**The installer supports Linux hosts only (x86-64 or ARM64).** You can use Feishu on a Mac. If Orca runs only on macOS, [v0.2.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) has no macOS build. Both `npx` and the shell installer exit on macOS.
+
+Open your assistant’s Home Chat in Orca first. Run the command below on that host as the same OS user. You need Node.js 18+ with npx, Python 3.11+, tar and sha256sum.
 
 ```sh
 npx orca-feishu@latest
@@ -80,7 +90,8 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 | Add an assistant or resume pairing | `orca-feishu setup` |
 | List configured assistants | `orca-feishu status` |
 | Check the host | `orca-feishu doctor` |
-| Stop or restart without unpairing | `orca-feishu stop` or `orca-feishu restart` |
+| Stop without unpairing | `orca-feishu stop` |
+| Restart the service | `orca-feishu restart` |
 | Enable native answers, approvals and images later | `orca-feishu controls` |
 
 **Already have a dedicated app?** Choose the existing-app option at step 2. This advanced route needs application credentials. Stop its other receivers first and verify that the app is published with message and card subscriptions. A private message identifies the owner, tenant and chat.
@@ -89,16 +100,32 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 ## Commands
 
-Type `/` in a DM to browse 15 commands. On the first verified binding, the receiver adds missing menu entries and preserves existing names and descriptions. Menu registration requires `application:app_slash_command:read` and `application:app_slash_command:write`. You can still type full commands without these permissions.
+Type `/` in a DM to open the menu. The last four commands require [live controls](docs/runtime.md).
 
-| Send in a private chat | Result |
+| DM command | Result |
 | --- | --- |
-| `/panel` · `/help` | Open the interactive panel or command reference. Browsing leaves forwarding unchanged. |
-| `/needs` · `/active` · `/closed 2` | List items awaiting your input, active items, or the second page of closed items. |
+| `/panel` | Open the panel without starting work or changing sync. |
+| `/help` | Show command help. |
+| `/needs` | List items awaiting your input. |
+| `/active` | List active items. |
+| `/closed 2` | Show page 2 of closed items. Omit the number for page 1. |
 | `/item 42` | Open item 42. Answers are previews until you pair a client. |
-| `/plans` · `/ideas` | Review automation runs or suggestions. |
-| `/status` | View a text summary, or live task details when runtime controls are enabled. |
-| `/connect` · `/detach` | Start or pause forwarding. Repeating `/connect` while connected preserves your position. |
+| `/plans` | Check automations and their run history. |
+| `/ideas` | Browse suggestions from Orca. |
+| `/connect` | Follow new Home Chat replies. Repeating the command keeps your place. |
+| `/detach` | Pause DM sync. Running tasks continue. |
+| `/status` | Show a summary. Live controls add task details and pending approvals. |
+| `/stop` | Choose the current turn or a subtask to stop. |
+| `/queue` | View queued messages. |
+| `/cancel` | Choose an eligible queued message to withdraw. |
+| `/steer Add tests first` | Send an instruction to the active turn while sync is on. |
+
+<details>
+<summary>Missing commands in the menu?</summary>
+
+On the first verified binding, the receiver adds missing menu entries and preserves existing names and descriptions. Menu registration requires `application:app_slash_command:read` and `application:app_slash_command:write`. You can still type full commands without these permissions.
+
+</details>
 
 Your first ordinary message also starts forwarding and goes to Home Chat. After `/detach`, the receiver rejects ordinary messages. Send `/connect` before trying again. Forwarding resumes at the current position without replaying missed replies. **Detaching does not stop running tasks or revoke access.**
 
@@ -108,24 +135,12 @@ The release includes the native client. Native answers, approvals and images req
 
 - [Native answers](docs/native-answers.md) and [live controls](docs/runtime.md)
 - [Internal groups and thread routing](docs/groups.md)
-- [Review thread handoff](#review-thread-handoff)
+- [Review handoff](docs/review.md) for local Claude chats assigned directly by Home Chat.
 - [Attachments, quotations and advanced deployment](docs/cc-gateway.md)
-
-### Review thread handoff
-
-Handoff supports local Claude chats dispatched directly by Home Chat. You need an authenticated `lark-cli` profile and zstd. Follow the [setup guide](docs/review.md) to configure the group, sending app and reviewers. Preview the matches and verify ownership before initializing the service and enabling its timer.
-
-Run `npx orca-feishu@0.2.0 --no-setup` to upgrade local files without restarting services. Timer templates are bundled under `~/.local/share/orca-feishu-cli/current/docs/`.
-
-The timer polls through `lark-cli` in read-only mode without opening another WebSocket. The DM command `/detach` leaves this timer running.
-
-```sh
-orca-feishu review preview --config "$HOME/.local/state/orca-feishu/review-example/review.toml"
-```
 
 ## Project
 
-Orca Feishu runs on your Orca host and connects to Feishu over an outbound WebSocket. Each instance binds one Feishu app to one owner, one bot, and one Home Chat. Only the host needs to stay online. No public inbound port or relay is required.
+Each instance binds one Feishu app to one owner, one Orca Bot and one Home Chat.
 
 > **Orca Feishu depends on [cc-connect](https://github.com/chenhg5/cc-connect). The required components are bundled, so no separate installation is needed.**
 >

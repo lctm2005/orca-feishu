@@ -18,6 +18,8 @@ The app and root are read back before delivery. A same-app reply needs independe
 
 ## Setup
 
+Run `npx orca-feishu@0.2.0 --no-setup` to upgrade local files without restarting services. Timer templates are in `~/.local/share/orca-feishu-cli/current/docs/`. Sending `/detach` in a DM leaves the timer running.
+
 Use Python 3.11+, zstd, orca-ide and an authenticated lark-cli with thread read access. Set `D="$HOME/.local/state/orca-feishu/review-example"`. Create a dedicated directory with mode 0700 and a review.toml file with mode 0600. Replace the synthetic IDs using local bot list, bot chats and the selected profile's auth status.
 
 ```toml

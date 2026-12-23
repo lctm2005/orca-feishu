@@ -4,6 +4,8 @@
 
 One host service connects one Feishu app and owner to one Orca Bot’s Home Chat. The service stays on the Orca host, so delivery continues independently of the desktop client. For setup problems, go to [Diagnostics](#diagnostics).
 
+![A Linux host runs Orca and Orca Feishu together. The gateway exchanges private messages over WebSocket. An optional job reads registered review threads through lark-cli.](deployment.svg)
+
 ## Why a standalone service
 
 Feishu authenticates the outbound WebSocket. The Node.js receiver or [Go gateway](cc-gateway.md) checks the app, sender, and conversation type. The gateway preserves raw card callbacks before cc-connect processes session routes. Python checks the binding and separates navigation from conversation before dispatch.

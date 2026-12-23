@@ -14,6 +14,8 @@
 
 ## 开通
 
+已有安装可运行 `npx orca-feishu@0.2.0 --no-setup` 升级文件，不会重启服务。定时器模板位于 `~/.local/share/orca-feishu-cli/current/docs/`。私聊发送 `/detach` 不会停用定时器。
+
 1. 在 Linux 上准备 Python 3.11+、zstd、orca-ide、lark-cli。使用已登录且可以读取相应话题的配置档。每个实例独占一个 0700 私有目录。下面的标识符均为示例。
 
 ```sh

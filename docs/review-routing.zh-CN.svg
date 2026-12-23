@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="364" height="268" viewBox="0 0 424 312" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
-  <title>评审接力示意图。派工进行中，等原开发会话空闲再提醒。派工已结束，提醒发起派工的 Bot 主会话。</title>
+  <title>任务还在进行时，等原开发会话空闲再提醒。任务结束后，提醒发起任务的 Bot。</title>
   <rect width="424" height="312" rx="19" fill="#EDF3FC"/>
   <g transform="translate(-415 0)">
     <path d="M429 156V94Q429 84 439 84H445 M429 156V218Q429 228 439 228H445 M439 79l6 5l-6 5 M439 223l6 5l-6 5" stroke="#507DBF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="429" cy="156" r="6" fill="#2159CC"/>
     <rect x="450" y="16" width="374" height="136" rx="15" fill="#122947" stroke="none"/>
     <path transform="translate(470 35)" d="M7 6L1 12L7 18 M17 6L23 12L17 18 M14 3L10 21" stroke="#77E4CA" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="506" y="54" font-size="18" font-weight="600" fill="#77E4CA">派工进行中</text>
+    <text x="506" y="54" font-size="18" font-weight="600" fill="#77E4CA">任务还在进行</text>
     <text x="470" y="93" font-size="24" font-weight="700" fill="#FFFFFF">提醒原开发会话</text>
     <text x="470" y="126" font-size="18" font-weight="400" fill="#C5D7EF">会话忙时先排队，空闲后再提醒。</text>
     <rect x="450" y="160" width="374" height="136" rx="15" fill="#122947" stroke="none"/>
     <path transform="translate(470 179)" d="M2 11L12 2L22 11 M5 9V21H10V14H14V21H19V9" stroke="#77E4CA" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="506" y="198" font-size="18" font-weight="600" fill="#77E4CA">派工已结束</text>
-    <text x="470" y="237" font-size="24" font-weight="700" fill="#FFFFFF">提醒派工 Bot 的主会话</text>
-    <text x="470" y="270" font-size="18" font-weight="400" fill="#C5D7EF">由发起任务的 Bot 跟进。</text>
+    <text x="506" y="198" font-size="18" font-weight="600" fill="#77E4CA">任务已结束</text>
+    <text x="470" y="237" font-size="24" font-weight="700" fill="#FFFFFF">提醒发起任务的 Bot</text>
+    <text x="470" y="270" font-size="18" font-weight="400" fill="#C5D7EF">提醒会发到它的主会话。</text>
   </g>
 </svg>
