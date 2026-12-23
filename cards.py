@@ -138,6 +138,25 @@ def _labelled_row(label, color, body):
     )
 
 
+def _surface(lines):
+    """Keep the same full-width Feishu background around a plan or an answer group."""
+    return dict(
+        tag="column_set",
+        flex_mode="none",
+        background_style="grey-50",
+        columns=[
+            dict(
+                tag="column",
+                width="weighted",
+                weight=1,
+                padding="12px",
+                vertical_spacing="8px",
+                elements=lines,
+            )
+        ],
+    )
+
+
 def decision_context(title, context):
     original = [md(title + "\n" + context)]
     if "```" in context or "~~~" in context:
@@ -156,12 +175,7 @@ def decision_context(title, context):
     for _, match in rows:
         extra, key, text = match.groups()
         row = _labelled_row(key, "blue", md((extra or "") + text))
-        # Shade the whole alternative so wrapped text stays with its badge.
-        row["background_style"] = "grey-100"
-        badge, description = row["columns"]
-        badge["padding"] = "8px 0px 8px 8px"
-        description["padding"] = "8px 12px 8px 0px"
-        comparison.append(row)
+        comparison.append(_surface([row]))
     content.append(
         dict(
             tag="collapsible_panel",
@@ -189,21 +203,7 @@ def choice_block(prompt, options, order, recommended):
                 label, "orange" if suggested else "neutral", dict(tag="div", text=pt(text))
             )
         )
-    return dict(
-        tag="column_set",
-        flex_mode="none",
-        background_style="grey-50",
-        columns=[
-            dict(
-                tag="column",
-                width="weighted",
-                weight=1,
-                padding="12px",
-                vertical_spacing="8px",
-                elements=lines,
-            )
-        ],
-    )
+    return _surface(lines)
 
 
 def card(v, *, compact=False):

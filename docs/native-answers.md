@@ -6,7 +6,7 @@ Use this guide for structured questions in `/needs` with up to five prompts. For
 
 ## Reading the choices
 
-A list of alternatives such as P0 and P1 can be collapsed independently of the closing note. The dropdown contains the actual answers. Longer choices and lists of three to eight options appear in full above the dropdown, with the recommended answer starred and listed first. Choose the matching letter in the dropdown. Nothing is preselected. Larger sets or cards near the size limit use a compact layout.
+Each alternative, such as P0 or P1, has its own shaded block. Collapsing the comparison leaves the closing note and answers visible. The dropdown contains the actual answers. Longer choices and lists of three to eight options appear in full above the dropdown, with the recommended answer starred and listed first. Choose the matching letter in the dropdown. Nothing is preselected. Larger sets or cards near the size limit use a compact layout.
 
 ## What the owner sees
 
