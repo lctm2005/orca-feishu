@@ -4,7 +4,7 @@
   <text x="330" y="35" font-size="23" font-weight="700" fill="#132943" text-anchor="middle">手机或电脑上的飞书</text>
   <rect x="20" y="52" width="300" height="58" rx="12" fill="#FFFFFF" stroke="#D3E1F2"/>
   <path transform="translate(46 68)" d="M5 3H19Q22 3 22 6V15Q22 18 19 18H11L5 22V18Q2 18 2 15V6Q2 3 5 3Z M7 9H17 M7 13H13" stroke="#2159CC" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="182" y="89" font-size="22" font-weight="700" fill="#2159CC" text-anchor="middle">私聊消息和卡片</text>
+  <text x="182" y="89" font-size="22" font-weight="700" fill="#2159CC" text-anchor="middle">私聊 · 订单助手</text>
   <rect x="340" y="52" width="300" height="58" rx="12" fill="#FFFFFF" stroke="#D3E1F2"/>
   <path transform="translate(366 68)" d="M3 5H21 M3 5V15Q3 19 7 19H11 M9 12H21 M16 19H21" stroke="#007B69" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="502" y="89" font-size="22" font-weight="700" fill="#007B69" text-anchor="middle">群里的评审话题</text>
@@ -18,16 +18,16 @@
   <text x="490" y="156" font-size="20" font-weight="600" fill="#007B69" text-anchor="middle">lark-cli 只读轮询</text>
   <rect x="20" y="204" width="300" height="76" rx="11" fill="#FFFFFF" stroke="none"/>
   <text x="170" y="235" font-size="21" font-weight="700" fill="#2159CC" text-anchor="middle">飞书网关</text>
-  <text x="170" y="262" font-size="19" font-weight="400" fill="#506883" text-anchor="middle">收发消息和卡片</text>
+  <text x="170" y="262" font-size="19" font-weight="400" fill="#506883" text-anchor="middle">基于 cc-connect 飞书适配器</text>
   <rect x="340" y="204" width="300" height="76" rx="11" fill="#FFFFFF" stroke="none"/>
   <text x="490" y="235" font-size="21" font-weight="700" fill="#007B69" text-anchor="middle">评审接力 · 可选</text>
   <text x="490" y="262" font-size="19" font-weight="400" fill="#506883" text-anchor="middle">定时检查新回复</text>
   <path d="M60 284v42 M54 290l6 -6l6 6 M54 320l6 6l6 -6" stroke="#C5D7EF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M380 284v42 M374 320l6 6l6 -6" stroke="#77E4CA" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="181" y="312" font-size="19" font-weight="600" fill="#C5D7EF" text-anchor="middle">对话与进度同步</text>
+  <text x="181" y="312" font-size="19" font-weight="600" fill="#C5D7EF" text-anchor="middle">1:1 绑定 · 主会话同步</text>
   <text x="501" y="312" font-size="19" font-weight="600" fill="#77E4CA" text-anchor="middle">只发送核对提醒</text>
   <rect x="20" y="330" width="620" height="48" rx="9" fill="#244565" stroke="none"/>
-  <text x="330" y="361" font-size="21" font-weight="700" fill="#FFFFFF" text-anchor="middle">Orca Bot  ·  主会话与开发会话</text>
+  <text x="330" y="361" font-size="21" font-weight="700" fill="#FFFFFF" text-anchor="middle">Orca Bot · Orders　主会话与开发会话</text>
   <circle cx="36" cy="405" r="6" fill="#77E4CA"/>
   <text x="54" y="412" font-size="21" font-weight="700" fill="#FFFFFF">同一台 Linux 主机  ·  Orca Feishu 与 Orca</text>
 </svg>

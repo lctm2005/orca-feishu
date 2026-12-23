@@ -5,27 +5,29 @@
 [![测试](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml/badge.svg)](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**在飞书里接着用 Orca。** 离开电脑后，在私聊里看进度、补要求、回答问题。代码送审后，就算评审意见隔天才到，也不用你手动转发。
+**一个 Orca Bot，绑定一个专属飞书机器人。** 想找哪个 Bot，就在飞书里私聊对应的机器人。你可以接着主会话聊、查看子任务进度、回答问题。代码送审后，隔天才到的评审意见也有人跟进。
 
 [快速开始](#快速开始) · [部署架构](#部署架构) · [常用命令](#常用命令) · [可选功能](#可选功能) · [故障排查](docs/architecture.zh-CN.md#故障排查) · [更新日志](CHANGELOG.zh-CN.md)
 
-## 换到手机，接着聊同一个任务
+## 私聊哪个机器人，就找哪个 Orca Bot
 
-出门前，你让 Orca 排查一笔付款为什么生成了两笔订单。在飞书私聊发送 `/connect` 后，主会话（Home Chat）的新回复就会发到手机上。你回一句「先补一条回归测试」，Bot 就在**原会话**里接着做，不用重发日志或解释排查进度。
+比如，你在安装时把飞书机器人「订单助手」和 Orca Bot `Orders` **1:1 绑定**。以后在飞书里私聊「订单助手」，消息就发到 `Orders` 的主会话（Home Chat），不用每次选 Bot 或复制会话 ID。
+
+在电脑上让 `Orders` 排查重复下单后，你可以在「订单助手」里发 `/connect`，接收主会话的新回复。看到原因后，直接回「先补一条回归测试」，`Orders` 就能接着做。
 
 ![飞书私聊示意图。Orca 复现了重试导致的重复下单，你在原会话里要求补测试。](docs/home-chat.zh-CN.svg) ![事项卡片示意图。在事项 42 中选择返回已有订单，提交并核对回执。](docs/item-card.zh-CN.svg)
 
 - **只看进度**时发 `/panel`，浏览面板不会启动任务。
 - **需要拍板**时发 `/needs`，打开待处理事项。[配对客户端](docs/native-answers.zh-CN.md)后，点「提交到原事项」并核对回执。配对前仅可预览。
-- **任务执行中**，可用[实时控制](docs/runtime.zh-CN.md)批准单次工具调用或叫停任务。
+- 开启[实时控制](docs/runtime.zh-CN.md)后，点进度卡的**活跃 2/2**，展开两条子任务，查看耗时和最新进展，也可以单独停止其中一条。
 
 ## 跨会话评审接力
 
-周一，Orca 把修复方案发到飞书群里送审。周二，评审者追问「两个请求同时重试呢？」**你不用翻出昨天的会话，再把问题转发过去。**
+周一，`Orders` 派出的开发会话把修复方案发到飞书群里送审。周二，评审者追问「两个请求同时重试呢？」**你不用翻出昨天的会话，再把问题转发过去。**
 
 ![飞书评审话题示意图。周一发出修复，周二评审者追问并发重试。](docs/review-handoff.zh-CN.svg) ![任务还在进行时，等原开发会话空闲再提醒。任务结束后，提醒发起任务的 Bot。](docs/review-routing.zh-CN.svg)
 
-任务还在进行，就提醒**原开发会话**。任务已经结束，就提醒**发起任务的 Bot**。
+任务还在进行，就提醒**原开发会话**。任务已经结束，就提醒 **`Orders` 的主会话**。
 
 [开启评审接力](docs/review.zh-CN.md#开通)后，服务从首次送审起跟踪已登记的话题 14 天，只发提醒，不自动批准或合并代码。
 
@@ -35,7 +37,9 @@
 
 ![飞书私聊通过长连接与 Orca 双向同步。可选的评审接力通过 lark-cli 读取已登记的话题。两项服务与 Orca 在同一台 Linux 主机上。](docs/deployment.zh-CN.svg)
 
-私聊通过飞书网关收发消息，`/connect` 开启主会话同步。评审接力默认关闭，开启后独立检查评审话题。私聊发送 `/detach` 不会停止评审提醒。[查看数据流和权限](docs/architecture.zh-CN.md)
+扫码创建机器人用内置的 [cc-connect](https://github.com/chenhg5/cc-connect) CLI。运行时，[飞书网关](docs/cc-gateway.zh-CN.md)复用它的飞书适配器收发消息和卡片。
+
+评审接力默认关闭，开启后独立检查评审话题。私聊发送 `/detach` 不会停止评审提醒。[查看数据流和权限](docs/architecture.zh-CN.md)
 
 ## 快速开始
 
@@ -87,7 +91,7 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 | 我想做什么 | 在主机终端运行 |
 |---|---|
-| 再配一个助手，或继续上次扫码 | `orca-feishu setup` |
+| 为另一个 Orca Bot 配对专属飞书机器人，或继续上次扫码 | `orca-feishu setup` |
 | 看已配置的助手和服务状态 | `orca-feishu status` |
 | 检查 Orca、网关和 Node.js | `orca-feishu doctor` |
 | 停止服务，保留配对 | `orca-feishu stop` |
@@ -112,7 +116,7 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 | `/item 42` | 打开第 42 号事项。配对前只能预览答案。 |
 | `/plans` | 查看自动化计划和运行记录。 |
 | `/ideas` | 查看 Orca 的建议。 |
-| `/connect` | 开始同步主会话的新回复。重复发送会保留同步位置。 |
+| `/connect` | 开启或恢复已绑定主会话的同步，不改变绑定关系。 |
 | `/detach` | 暂停私聊同步，正在执行的任务继续运行。 |
 | `/status` | 查看状态摘要。开启实时控制后可查看任务详情和待审批请求。 |
 | `/stop` | 选择要停止的当前任务或子任务。 |

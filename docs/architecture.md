@@ -2,7 +2,7 @@
 
 **English** · [简体中文](architecture.zh-CN.md)  /  [Project home](../README.md)
 
-One host service connects one Feishu app and owner to one Orca Bot’s Home Chat. The service stays on the Orca host, so delivery continues independently of the desktop client. For setup problems, go to [Diagnostics](#diagnostics).
+Each instance pairs one Feishu bot with one Orca Bot for one owner. `/connect` and `/detach` change sync status without changing the binding. The service stays on the Orca host, so delivery continues independently of the desktop client. For setup problems, go to [Diagnostics](#diagnostics).
 
 ![A Linux host runs Orca and Orca Feishu together. The gateway exchanges private messages over WebSocket. An optional job reads registered review threads through lark-cli.](deployment.svg)
 

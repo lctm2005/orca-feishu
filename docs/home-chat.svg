@@ -4,15 +4,15 @@
   <g transform="translate(-1 0)">
     <rect x="16" y="16" width="395" height="280" rx="15" fill="#122947" stroke="none"/>
     <path transform="translate(36 35)" d="M5 3H19Q22 3 22 6V15Q22 18 19 18H11L5 22V18Q2 18 2 15V6Q2 3 5 3Z M7 9H17 M7 13H13" stroke="#77E4CA" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="70" y="54" font-size="21" font-weight="700" fill="#FFFFFF">Feishu DM</text>
-    <circle cx="275" cy="47" r="5" fill="#77E4CA"/>
-    <text x="288" y="53" font-size="17" font-weight="600" fill="#77E4CA">Home Chat</text>
+    <text x="70" y="54" font-size="21" font-weight="700" fill="#FFFFFF">Order Desk</text>
+    <circle cx="219" cy="47" r="5" fill="#77E4CA"/>
+    <text x="231" y="53" font-size="17" font-weight="600" fill="#77E4CA">Orders · Home Chat</text>
     <path d="M36 73H391" stroke="#35506F" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="36" y="104" font-size="16" font-weight="600" fill="#C5D7EF">Orca  ·  10:08</text>
+    <text x="36" y="104" font-size="16" font-weight="600" fill="#C5D7EF">Order Desk  ·  10:08</text>
     <text x="36" y="132" font-size="20" font-weight="400" fill="#FFFFFF">A retry creates a second order.</text>
     <rect x="104" y="153" width="287" height="46" rx="12" fill="#D5E5FF" stroke="none"/>
     <text x="121" y="182" font-size="20" font-weight="600" fill="#132943">Add a regression test first.</text>
-    <text x="36" y="236" font-size="16" font-weight="600" fill="#C5D7EF">Orca  ·  10:12</text>
+    <text x="36" y="236" font-size="16" font-weight="600" fill="#C5D7EF">Order Desk  ·  10:12</text>
     <text x="36" y="265" font-size="20" font-weight="400" fill="#FFFFFF">Test added. It fails on the retry.</text>
   </g>
 </svg>

@@ -5,27 +5,29 @@
 [![Tests](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml/badge.svg)](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Pick up your Orca session in Feishu.** Check progress, send a follow-up or answer a blocking question from your phone. If review feedback arrives the next day, Orca Feishu can route a reminder to the right chat.
+**Give each Orca Bot its own Feishu bot.** Message the bot you want to work with to continue its Home Chat, check subtasks or answer questions. Review handoff can also catch feedback that arrives the next day.
 
 [Quick start](#quick-start) · [Deployment](#deployment) · [Commands](#commands) · [Optional features](#optional-features) · [Troubleshooting](docs/architecture.md#diagnostics) · [Changelog](CHANGELOG.md)
 
-## Continue a desktop task from your phone
+## One Feishu chat per Orca Bot
 
-You ask Orca why one payment created two orders, then head out. Send `/connect` in a private Feishu chat to get new replies from Home Chat. When Orca finds the cause, reply “Add a regression test first.” Your message goes back to **the same session**, with the logs and investigation already in context.
+During setup, pair the Feishu bot **Order Desk** with the Orca Bot `Orders` **1:1**. A DM to Order Desk goes straight to the Home Chat of `Orders`. No need to pick a bot or paste a session ID each time.
+
+Ask `Orders` to investigate duplicate orders on your desktop. Send `/connect` to Order Desk to receive new replies on your phone. When the cause turns up, reply “Add a regression test first.” The same bot continues the investigation.
 
 ![Feishu DM example. Orca reproduces duplicate orders on retry. You ask for a regression test in the same chat.](docs/home-chat.svg) ![Item card example. Choose to return the existing order, submit to item 42 and check the receipt.](docs/item-card.svg)
 
 - **Check progress** with `/panel`. Browsing the panel never starts a task.
 - **Make a decision** with `/needs`. Preview your answer, or [pair a client](docs/native-answers.md) to submit it to the original item and check the receipt.
-- **Intervene** with [live controls](docs/runtime.md) to approve a single tool call or stop a task.
+- With [live controls](docs/runtime.md), tap **活跃 2/2** (2 active) on a progress card to see both subtasks, elapsed time and progress notes. You can stop an eligible subtask individually.
 
 ## Review thread handoff
 
-On Monday, Orca posts the fix for review in a Feishu group. On Tuesday, someone asks, “What if two retries arrive at the same time?” **You don’t have to find yesterday’s chat and forward the question.**
+On Monday, the developer chat assigned by `Orders` posts the fix for review in a Feishu group. On Tuesday, someone asks, “What if two retries arrive at the same time?” **You don’t have to find yesterday’s chat and forward the question.**
 
 ![Example review thread. A fix is submitted on Monday. A reviewer asks about concurrent retries on Tuesday.](docs/review-handoff.svg) ![While the task is active, the developer chat gets the reminder once idle. Afterward, the bot that assigned the task gets it in Home Chat.](docs/review-routing.svg)
 
-If the task is still active, the **original developer chat** gets a reminder when idle. Once the task ends, it goes to **the bot that assigned the work**.
+If the task is still active, the **original developer chat** gets a reminder when idle. Once the task ends, the reminder goes to **the Home Chat of `Orders`**.
 
 Handoff tracks each registered thread for 14 days from submission. It sends reminders without approving or merging code. [Enable review handoff](docs/review.md#setup)
 
@@ -35,7 +37,9 @@ Handoff tracks each registered thread for 14 days from submission. It sends remi
 
 ![A Linux host runs Orca and Orca Feishu together. The gateway exchanges private messages over WebSocket. An optional job reads registered review threads through lark-cli.](docs/deployment.svg)
 
-The gateway handles DMs. Send `/connect` to follow Home Chat. Review handoff is off by default and checks threads independently when enabled. Sending `/detach` in a DM leaves review reminders running. [Explore the data flow](docs/architecture.md)
+The installer uses the bundled [cc-connect](https://github.com/chenhg5/cc-connect) CLI for QR setup. At runtime, the [gateway](docs/cc-gateway.md) uses its Feishu adapter for messages and cards.
+
+Review handoff is off by default and checks threads independently when enabled. Sending `/detach` in a DM leaves review reminders running. [Explore the data flow](docs/architecture.md)
 
 ## Quick start
 
@@ -87,7 +91,7 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 | Task | Terminal command |
 |---|---|
-| Add an assistant or resume pairing | `orca-feishu setup` |
+| Pair another Orca Bot with its own Feishu bot or resume setup | `orca-feishu setup` |
 | List configured assistants | `orca-feishu status` |
 | Check the host | `orca-feishu doctor` |
 | Stop without unpairing | `orca-feishu stop` |
@@ -112,7 +116,7 @@ Type `/` in a DM to open the menu. The last four commands require [live controls
 | `/item 42` | Open item 42. Answers are previews until you pair a client. |
 | `/plans` | Check automations and their run history. |
 | `/ideas` | Browse suggestions from Orca. |
-| `/connect` | Follow new Home Chat replies. Repeating the command keeps your place. |
+| `/connect` | Start or resume sync for the paired Home Chat without changing the binding. |
 | `/detach` | Pause DM sync. Running tasks continue. |
 | `/status` | Show a summary. Live controls add task details and pending approvals. |
 | `/stop` | Choose the current turn or a subtask to stop. |
