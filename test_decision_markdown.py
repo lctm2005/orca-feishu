@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 
+import cards
 import test_local
 
 
@@ -52,3 +53,71 @@ class DecisionMarkdown(unittest.TestCase):
         self.assertNotIn("form", [e["tag"] for e in body])
         self.assertIn("完整", str(body))
         self.assertEqual(self.a.get("card:om_1")["kind"], "read")
+
+
+class DecisionLayout(unittest.TestCase):
+    def setUp(self):
+        self.view = dict(
+            kind="decision",
+            title="示例",
+            bot="Demo",
+            ref="test_ref",
+            context=(
+                "背景\n- P0：保留现状\n- P1：先测试\n- P2：扩大范围\n"
+                "另有 P3：全量\n建议先测试"
+            ),
+            questions=[dict(prompt="选择范围", options=["保留", "验证", "扩大"], recommended=1, other=True)],
+        )
+
+    def render(self):
+        body = cards.card(self.view)["body"]["elements"]
+        form = next(e for e in body if e["tag"] == "form")
+        return body, form["elements"]
+
+    def test_stage_rows_and_suggestion_are_independent_of_answers(self):
+        body, fields = self.render()
+        panel = body[1]
+        self.assertEqual(panel["tag"], "collapsible_panel")
+        self.assertTrue(panel["expanded"])
+        self.assertEqual(len(panel["elements"]), 4)
+        self.assertIn("P3", str(panel["elements"][-1]))
+        self.assertEqual(body[2]["content"], "建议先测试")
+        self.assertNotIn("P3", str(fields))
+        self.assertNotIn("behaviors", str(panel))
+
+    def test_recommended_first_preserves_original_form_values(self):
+        for multi in (True, False):
+            self.view["questions"][0]["multi"] = multi
+            _, fields = self.render()
+            rows = fields[0]["columns"][0]["elements"]
+            self.assertIn("★ 推荐", rows[1]["columns"][1]["elements"][0]["text"]["content"])
+            self.assertIn("验证", rows[1]["columns"][1]["elements"][0]["text"]["content"])
+            self.assertNotIn("behaviors", str(rows))
+            select = fields[1]
+            self.assertEqual([o["value"] for o in select["options"]], ["v1", "v0", "v2", "other"])
+            self.assertFalse({"initial_option", "initial_index", "selected_values"} & select.keys())
+            picks = ["v1", "v0"] if multi else "v1"
+            result = cards.draft(self.view, {"q0": picks})
+            self.assertEqual(result["answers"], [["验证", "保留"] if multi else ["验证"]])
+
+    def test_untrusted_rows_code_and_free_text(self):
+        self.view["questions"][0]["options"][2] = "<at id=all></at> [click](url)"
+        self.view["context"] = "- P0：<at id=all></at>\n- P1：![image](img_key)"
+        body, fields = self.render()
+        from test_navigation import allnodes
+
+        for node in allnodes([body[1], fields[0]]):
+            if node.get("tag") == "markdown":
+                self.assertNotIn("<at", node["content"])
+                self.assertNotIn("](", node["content"])
+        self.assertIn(cards.pt(self.view["questions"][0]["options"][2]), list(allnodes(fields[0])))
+        for context in ("```\nP0：foo\nP1：bar\n```", "P0：foo\n正文\nP1：bar"):
+            self.view["context"] = context
+            self.assertIn(context, self.render()[0][0]["content"])
+
+    def test_large_options_keep_complete_compact_controls(self):
+        options = [str(i) + "测" * 1600 for i in range(3)]
+        self.view["questions"][0]["options"] = options
+        _, fields = self.render()
+        self.assertEqual(fields[0]["tag"], "markdown")
+        self.assertEqual(fields[1]["options"][2]["text"]["content"], options[2])

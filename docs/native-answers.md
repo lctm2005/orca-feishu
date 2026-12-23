@@ -4,6 +4,10 @@
 
 Use this guide for structured questions in `/needs` with up to five prompts. Forms open in preview mode until you pair an owner client. For questions from a running session or tool approvals, see [Live controls](runtime.md).
 
+## Reading the choices
+
+A list of alternatives such as P0 and P1 can be collapsed independently of the closing note. The dropdown contains the actual answers. Longer choices and lists of three to eight options appear in full above the dropdown, with the recommended answer starred and listed first. Choose the matching letter in the dropdown. Nothing is preselected. Larger sets or cards near the size limit use a compact layout.
+
 ## What the owner sees
 
 1. Send `/needs` and open a fresh item card. Older cards may support preview only.

@@ -4,6 +4,8 @@
 import html
 import re
 
+from richtext import wire_size
+
 BUTTONS = {
     "home": [("待我处理", "needs"), ("进行中", "active"), ("已关闭", "archive")],
     "closed": [("查看记录", "inspect"), ("下一页", "next")],
@@ -113,7 +115,92 @@ def parse_picks(fields, index, options, multi, allow_other):
     return [values[v] for v in choices if v != "other"], extra.strip()
 
 
-def card(v):
+# Only split a contiguous set of explicitly labelled alternatives. Keep prose
+# (including the recommendation after a Markdown list) outside the rows.
+_STAGE = re.compile(r"^(?:[-*•] +)?(另有 *)?(P[0-9]{1,2}|[A-Z]) *[：:] *(.+)$")
+
+
+def _labelled_row(label, color, body):
+    # Labels come only from the restricted stage pattern or generated letters.
+    badge = md(f"<text_tag color='{color}'>{label}</text_tag>")
+    return dict(
+        tag="column_set",
+        flex_mode="none",
+        horizontal_spacing="8px",
+        columns=[
+            dict(
+                tag="column",
+                width="46px" if len(label) > 1 else "28px",
+                elements=[badge],
+            ),
+            dict(tag="column", width="weighted", weight=1, elements=[body]),
+        ],
+    )
+
+
+def decision_context(title, context):
+    original = [md(title + "\n" + context)]
+    if "```" in context or "~~~" in context:
+        return original
+    lines = context.splitlines()
+    rows = [(i, m) for i, line in enumerate(lines) if (m := _STAGE.match(line))]
+    if not 2 <= len(rows) <= 10:
+        return original
+    first, last = rows[0][0], rows[-1][0]
+    if any(line.strip() and not _STAGE.match(line) for line in lines[first:last]):
+        return original
+    before = "\n".join(lines[:first]).strip()
+    after = "\n".join(lines[last + 1 :]).strip()
+    content = [md(title + ("\n" + before if before else ""))]
+    comparison = []
+    for _, match in rows:
+        extra, key, text = match.groups()
+        comparison.append(_labelled_row(key, "blue", md((extra or "") + text)))
+    content.append(
+        dict(
+            tag="collapsible_panel",
+            expanded=True,
+            header=dict(title=pt(f"方案对比 · {len(rows)} 项")),
+            vertical_spacing="8px",
+            elements=comparison,
+        )
+    )
+    if after:
+        # A new component prevents Feishu from joining the closing note to the list.
+        content.append(md(after))
+    return content
+
+
+def choice_block(prompt, options, order, recommended):
+    """Show full replies without turning a row tap into a submission."""
+    lines = [md(prompt if "**" in prompt else f"**{prompt}**")]
+    for position, index in enumerate(order):
+        label = chr(65 + position)
+        suggested = index == recommended
+        text = ("★ 推荐  " if suggested else "") + options[index]
+        lines.append(
+            _labelled_row(
+                label, "orange" if suggested else "neutral", dict(tag="div", text=pt(text))
+            )
+        )
+    return dict(
+        tag="column_set",
+        flex_mode="none",
+        background_style="grey-50",
+        columns=[
+            dict(
+                tag="column",
+                width="weighted",
+                weight=1,
+                padding="12px",
+                vertical_spacing="8px",
+                elements=lines,
+            )
+        ],
+    )
+
+
+def card(v, *, compact=False):
     k = v["kind"]
     ref = v["ref"]
     need(k in BUTTONS or k == "decision")
@@ -128,20 +215,35 @@ def card(v):
     narrative = k in {"decision", "closed", "suggestion", "automation", "memory"}
     render = prose if narrative else escaped
     context = render(v["context"])
-    content = [md("**" + escaped(v["title"]) + "**\n" + context)]
+    title = "**" + escaped(v["title"]) + "**"
+    content = [md(title + "\n" + context)]
     if k == "decision":
+        if not compact:
+            content = decision_context(title, context)
         if v.get("hint"):
-            content.append(md(escaped(v["hint"])))
+            content.append(dict(md(escaped(v["hint"])), text_size="notation"))
         qs = v["questions"]
         need(1 <= len(qs) <= 5)
         fields = []
         for n, q in enumerate(qs):
-            fields.append(md(str(n + 1) + ". " + prose(q["prompt"])))
+            prompt = str(n + 1) + ". " + prose(q["prompt"])
             opts = q.get("options", [])
             if opts:
                 need(1 <= len(opts) <= 20 and len(set(opts)) == len(opts))
                 rec = q.get("recommended")
                 need(rec is None or type(rec) == int and 0 <= rec < len(opts))
+                order = list(range(len(opts)))
+                # Keep short binary prompts compact. Never preselect an answer.
+                show = not compact and 2 <= len(opts) <= 8 and (
+                    len(opts) >= 3 or any(len(label) > 20 for label in opts)
+                )
+                if show:
+                    if rec is not None:
+                        order.remove(rec)
+                        order.insert(0, rec)
+                    fields.append(choice_block(prompt, opts, order, rec))
+                else:
+                    fields.append(md(prompt))
                 fields.append(
                     {
                         "tag": "multi_select_static"
@@ -155,16 +257,21 @@ def card(v):
                         ),
                         "options": [
                             {
-                                "text": pt(x + ("（推荐）" if i == rec else "")),
+                                "text": pt(
+                                    (chr(65 + pos) + " · " if show else "")
+                                    + opts[i]
+                                    + ("（推荐）" if i == rec else "")
+                                ),
                                 "value": "v" + str(i),
                             }
-                            for i, x in enumerate(opts)
+                            for pos, i in enumerate(order)
                         ],
                     }
                 )
                 if q.get("other"):
                     add_other(fields, n)
             else:
+                fields.append(md(prompt))
                 fields.append(
                     {
                         "tag": "input",
@@ -228,7 +335,7 @@ def card(v):
                 ]
             )
         )
-    return {
+    result = {
         "schema": "2.0",
         "config": {"width_mode": "default", "update_multi": True},
         "header": {
@@ -253,6 +360,10 @@ def card(v):
         },
         "body": {"direction": "vertical", "elements": content},
     }
+    # Keep the existing oversized-form guard in App.display as the final gate.
+    if k == "decision" and not compact and wire_size(result) > 27000:
+        return card(v, compact=True)
+    return result
 
 
 def draft(view, fields):
