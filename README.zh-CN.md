@@ -31,6 +31,17 @@
 
 [开启评审接力](docs/review.zh-CN.md#开通)后，服务从首次送审起跟踪已登记的话题 14 天，只发提醒，不自动批准或合并代码。
 
+### 评审接力兼容性
+
+| Orca Feishu 版本 | Claude Code | Codex |
+| --- | --- | --- |
+| 已发布的 v0.2.0 | 支持 | 不支持 |
+| 当前源码（未发布） | 支持 | 支持 |
+
+此表只针对**送审话题登记**，不影响私聊同步。开发会话必须在本机运行，由主会话直接派发，并保留完整的送审回执。单独在终端执行命令或只贴 MR 链接都不会登记。
+
+已验证 Orca 1.4.305 的两种日志格式，分别是 Claude Code 的 `Bash` 和 Codex 的 `shell`。[用源码预览登记结果](docs/review.zh-CN.md#验证送审登记)
+
 ## 部署架构
 
 **只需在运行 Orca 的主机上安装 Orca Feishu。** 手机和电脑用飞书即可。主机主动连接飞书，无需开放公网入站端口或部署中继服务。
@@ -139,7 +150,7 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 
 - [原生事项作答](docs/native-answers.zh-CN.md)与[实时控制](docs/runtime.zh-CN.md)
 - [内部群聊与话题隔离](docs/groups.zh-CN.md)
-- [跨会话评审接力](docs/review.zh-CN.md)适用于主会话直接派发的本机 Claude 会话。
+- [跨会话评审接力](docs/review.zh-CN.md)与[版本兼容性](#评审接力兼容性)
 - [附件、引用消息和进阶部署](docs/cc-gateway.zh-CN.md)
 
 ## 项目信息

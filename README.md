@@ -31,6 +31,17 @@ If the task is still active, the **original developer chat** gets a reminder whe
 
 Handoff tracks each registered thread for 14 days from submission. It sends reminders without approving or merging code. [Enable review handoff](docs/review.md#setup)
 
+### Review handoff compatibility
+
+| Orca Feishu version | Claude Code | Codex |
+| --- | --- | --- |
+| Released v0.2.0 | Supported | Unsupported |
+| Current source (unreleased) | Supported | Supported |
+
+This table covers **review thread registration** only. DM sync is independent. Home Chat must assign the work directly to a local developer chat. Its Orca journal must contain a complete submission receipt. A standalone terminal command or an MR link alone cannot register a thread.
+
+We checked the Orca 1.4.305 journal formats for Claude Code (`Bash`) and Codex (`shell`). [Preview registration from source](docs/review.md#verify-registration)
+
 ## Deployment
 
 **Install Orca Feishu on the host that runs Orca.** All you need on your phone or computer is Feishu. The host connects out to Feishu, so you don’t need a public inbound port or a relay.
@@ -139,7 +150,7 @@ The release includes the native client. Native answers, approvals and images req
 
 - [Native answers](docs/native-answers.md) and [live controls](docs/runtime.md)
 - [Internal groups and thread routing](docs/groups.md)
-- [Review handoff](docs/review.md) for local Claude chats assigned directly by Home Chat.
+- [Review handoff](docs/review.md) and [version compatibility](#review-handoff-compatibility)
 - [Attachments, quotations and advanced deployment](docs/cc-gateway.md)
 
 ## Project

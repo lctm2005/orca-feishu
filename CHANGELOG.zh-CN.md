@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) · **简体中文** · [项目首页](README.zh-CN.md)
 
+## 未发布
+
+- [跨会话评审接力](docs/review.zh-CN.md#验证送审登记)新增 Codex 的 `shell` 回执识别，支持自动登记和显式回执。保留 Claude Code 的 `Bash` 支持。
+
 ## [0.2.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) · 2026-12-22
 
 ### 新增

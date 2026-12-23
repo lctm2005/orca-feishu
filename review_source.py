@@ -34,9 +34,16 @@ def receipt(payload, blob, chat):
     """Only successful send tool calls. Never parse human or assistant prose."""
     event = json.loads(payload)
     body = event["body"]
-    if body.get("state") != "completed" or body.get("name") != "Bash":
+    # Orca journals Claude Code commands as Bash and Codex commands as shell.
+    # Both carry input.command and the same bounded output with a digest.
+    if body.get("state") != "completed" or body.get("name") not in ("Bash", "shell"):
         return
-    command = body["input"].get("command", "")
+    code = body.get("exitCode", 0)
+    if type(code) is not int or code != 0:
+        return
+    command = body["input"].get("command")
+    if not isinstance(command, str):
+        return
     explicit = "review receipt" in command
     if not explicit and not (
         re.search(r"\bsend\s", command) and "--mr" in command and "--send" in command

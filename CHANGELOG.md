@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [README](README.md)
 
+## Unreleased
+
+- [Review handoff](docs/review.md#verify-registration) recognizes Codex `shell` entries for both automatic and explicit receipts alongside Claude Code `Bash` entries.
+
 ## [0.2.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) · 2026-12-22
 
 ### Added

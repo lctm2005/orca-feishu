@@ -7,14 +7,14 @@
 ## 信任边界
 
 - 每份配置锁定一个本机 Bot、该 Bot 的 Home Chat、一个飞书 CLI 配置档、登录用户、发送应用、群和评审者。使用专用受信任账号。只读接口会以该用户身份读取登记话题，包括其中其他成员的消息。不要在不受信任的共享宿主启用。
-- 仅识别上述 Home Chat 直接派发的本机结构化 Claude 工作会话。用 Orca 派工、任务、会话、工作区和日志代次确定归属。不会从消息正文、群名、MR 号或最近活跃终端推断目标。原任务仍在运行且会话正忙时排队。身份冲突、目标不明或日志格式改变时不猜测。
+- 仅识别上述主会话直接派发的本机开发会话。用 Orca 派工、任务、会话、工作区和日志代次确定归属。不会从消息正文、群名、MR 号或最近活跃终端推断目标。原任务仍在运行且会话正忙时排队。身份冲突、目标不明或日志格式改变时不猜测。
 - 只读取指定群中由指定应用发送的根消息。其他应用和用户须列入 reviewers。同一应用的回声默认忽略。仅当本机 Botmux 的话题会话、群、应用、根、话题和最终投递证据匹配，才将同应用消息当作独立反馈。工作卡、控制卡、已撤回消息会被过滤。缺少 Botmux 记录时不推断。
 - 只向 Orca 聊天发送固定的只读核对提醒，含话题 ID、原会话 ID 和数量。飞书正文、发件人名称、卡片内容均不进入提示词。不调用飞书写接口，不批准、不自动合入。原会话的回复仍可能通过现有私聊同步发给本人。该扩展不替代人工审批。
 - 兼容范围是当前本机 Orca SQLite 的 dispatch_contexts、journal_chat_state 和 journal_items，以及 Botmux 的 sessions.db 和 turn-sends。数据库以只读方式打开。升级后先运行 preview。缺少 journal 数据、被截断的输出、未读回确认的发送和仅有 MR 链接的消息不自动接入。
 
 ## 开通
 
-已有安装可运行 `npx orca-feishu@0.2.0 --no-setup` 升级文件，不会重启服务。定时器模板位于 `~/.local/share/orca-feishu-cli/current/docs/`。私聊发送 `/detach` 不会停用定时器。
+v0.2.0 仅识别 Claude Code 的 `Bash` 回执。使用 Codex 时，请先[验证送审登记](#验证送审登记)。定时器模板位于 `~/.local/share/orca-feishu-cli/current/docs/`。私聊发送 `/detach` 不会停用定时器。
 
 1. 在 Linux 上准备 Python 3.11+、zstd、orca-ide、lark-cli。使用已登录且可以读取相应话题的配置档。每个实例独占一个 0700 私有目录。下面的标识符均为示例。
 
@@ -53,9 +53,21 @@ systemctl --user enable --now orca-feishu-review@review-example.timer
 orca-feishu review status --config "$D/review.toml"
 ```
 
+## 验证送审登记
+
+当前源码支持 Orca 1.4.305 中 Claude Code 的 `Bash` 和 Codex 的 `shell` 日志。两者都要求命令已完成，若有退出码则必须为 0。普通聊天、读取文件、搜索、失败的命令和无法还原完整输出的记录均跳过。
+
+在同一台 Linux 主机上配置好 `review.toml`，让开发会话完成一次送审，再从包含此改动的仓库根目录运行以下命令。首次预览只查最近 24 小时的送审，不会发送提醒。
+
+```sh
+python3 -B cli.py review preview --config "$D/review.toml"
+```
+
+在 `watches` 中核对 `root`（飞书根消息）、`worker`（开发会话）和 `task`（任务），确认 `error` 为空且没有冲突。升级 Orca 后请重新验证。预览不会升级已安装的服务。使用未发布源码时，初始化和定时器的 `poll` 也要调用同一份源码，例如将服务模板里的 `%h/.local/bin/orca-feishu` 换成 `/usr/bin/python3 -B /绝对路径/orca-feishu/cli.py`，按本机实际路径填写。
+
 ## 登记与去重
 
-自动适配成功且带 brr-send 回执的送审脚本。其他工具在已验证发送成功后，另起一次同一派工会话的 Bash 工具调用，执行以下命令并保留完整输出。必须在原工作会话执行，在普通终端执行只会打印回执。
+送审脚本返回完整的 `brr-send` 成功回执时，服务会自动识别。其他工具确认发送成功后，请让原开发会话单独执行以下命令并保留完整输出。Claude Code 和 Codex 分别通过 `Bash` 和 `shell` 记录调用。在独立终端执行只会打印回执。
 
 ```sh
 orca-feishu review receipt --config "$D/review.toml" --root om_example01

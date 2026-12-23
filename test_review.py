@@ -78,6 +78,19 @@ def output():
     }
 
 
+def codex_output():
+    # Orca 1.4.305 codexJournalItem(commandExecution) with synthetic data.
+    row = output()
+    row["body"].update(
+        kind="tool-call",
+        name="shell",
+        callId="cmd-1",
+        exitCode=0,
+        input={"command": "/bin/sh -lc 'node brr send --mr url --send'", "cwd": "/demo"},
+    )
+    return row
+
+
 class ReadOnlyInputs(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -85,31 +98,63 @@ class ReadOnlyInputs(unittest.TestCase):
         self.base = Path(directory.name)
 
     def test_compressed_orca_journal_and_incomplete_previews(self):
-        row = output()
-        data = row["body"]["output"]
+        data = output()["body"]["output"]
         text = data["head"]
         data.update(
             head="",
             truncated=True,
             stored={"truncated": False, "jsonBytes": len(text) + 2},
         )
-        self.assertIsNone(src.receipt(json.dumps(row), None, CHAT))
         with patch(
             "review_source.subprocess.check_output",
             return_value=json.dumps(text).encode(),
         ):
             blob = bytes([1, 40, 181, 47, 253])
-            self.assertEqual(
-                src.receipt(json.dumps(row), blob, CHAT)["message_id"], ROOT
-            )
-            data["stored"]["truncated"] = True
-            self.assertIsNone(src.receipt(json.dumps(row), blob, CHAT))
+            for fixture in (output, codex_output):
+                with self.subTest(fixture=fixture.__name__):
+                    row = fixture()
+                    row["body"]["output"] = dict(data, stored=data["stored"].copy())
+                    self.assertIsNone(src.receipt(json.dumps(row), None, CHAT))
+                    self.assertEqual(
+                        src.receipt(json.dumps(row), blob, CHAT)["message_id"], ROOT
+                    )
+                    row["body"]["output"]["stored"]["truncated"] = True
+                    self.assertIsNone(src.receipt(json.dumps(row), blob, CHAT))
 
     def test_reject_modified_text_and_wrong_group(self):
         r = output()
         self.assertIsNone(src.receipt(json.dumps(r), None, "another"))
         r["body"]["output"]["head"] += " "
         self.assertIsNone(src.receipt(json.dumps(r), None, CHAT))
+
+    def test_codex_rejects_unrelated_or_unsuccessful_commands(self):
+        for change in (
+            {"state": "running"},
+            {"state": "failed"},
+            {"exitCode": 1},
+            {"exitCode": False},
+            {"name": "read"},
+            {"name": "search"},
+            {"name": "exec_command"},
+            {"name": "mcp__bridge__shell"},
+            {"input": {"command": "echo hello"}},
+            {"input": {"command": None}},
+        ):
+            with self.subTest(change=change):
+                row = codex_output()
+                row["body"].update(change)
+                self.assertIsNone(src.receipt(json.dumps(row), None, CHAT))
+
+    def test_codex_keeps_output_and_group_checks(self):
+        row = codex_output()
+        # Orca can omit exitCode. A completed tool call is still required.
+        del row["body"]["exitCode"]
+        self.assertEqual(src.receipt(json.dumps(row), None, CHAT)["message_id"], ROOT)
+        self.assertIsNone(src.receipt(json.dumps(row), None, "another"))
+        row["body"]["output"]["truncated"] = True
+        self.assertIsNone(src.receipt(json.dumps(row), None, CHAT))
+        row["body"]["output"].update(truncated=False, head="changed")
+        self.assertIsNone(src.receipt(json.dumps(row), None, CHAT))
 
     def test_dispatch_scope_epoch_and_completed_fallback(self):
         a = sqlite3.connect(self.base / "orchestration.db")
@@ -128,12 +173,15 @@ class ReadOnlyInputs(unittest.TestCase):
         b.execute(
             "create table journal_items(session_id,epoch,kind,hidden,root,subagent_row,payload_json,output_blob)"
         )
-        b.execute(
-            "insert into journal_items values(?,'e','tool-call',0,1,0,?,NULL)",
-            (WORKER, json.dumps(output())),
-        )
-        b.commit()
-        self.assertEqual(list(src.discover(CFG, 900, self.base)), [(ROOT, EVENT)])
+        for fixture in (output, codex_output):
+            with self.subTest(fixture=fixture.__name__):
+                b.execute("delete from journal_items")
+                b.execute(
+                    "insert into journal_items values(?,'e','tool-call',0,1,0,?,NULL)",
+                    (WORKER, json.dumps(fixture())),
+                )
+                b.commit()
+                self.assertEqual(list(src.discover(CFG, 900, self.base)), [(ROOT, EVENT)])
         self.assertEqual(src.assigned(CFG, EVENT, self.base), WORKER)
         self.assertIsNone(src.assigned(dict(CFG, home=MUX), EVENT, self.base))
         b.execute("update journal_chat_state set epoch='clear'")
@@ -344,8 +392,14 @@ class Contract(unittest.TestCase):
         raw["head"] = json.dumps(v)
         raw["digest"] = hashlib.sha256(raw["head"].encode()).hexdigest()
         self.assertIsNone(src.receipt(json.dumps(r), None, CHAT))
-        r["body"]["input"]["command"] = "orca-feishu review receipt --root " + ROOT
-        self.assertEqual(src.receipt(json.dumps(r), None, CHAT), v)
+        for fixture in (output, codex_output):
+            with self.subTest(fixture=fixture.__name__):
+                row = fixture()
+                row["body"]["output"] = raw
+                row["body"]["input"]["command"] = (
+                    "orca-feishu review receipt --root " + ROOT
+                )
+                self.assertEqual(src.receipt(json.dumps(row), None, CHAT), v)
 
     def test_busy_or_relocated_worker_never_steered(self):
         row = {
