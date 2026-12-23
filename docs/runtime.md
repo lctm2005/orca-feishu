@@ -32,7 +32,11 @@ A combined stop covers the observed Home Chat turn and the listed stoppable work
 
 ## Streaming progress
 
-Tap the activity count or progress line to expand the card. Each page shows up to five workers with state, elapsed time, and the latest available progress note. Tool inputs, outputs, and command lines stay hidden. Tap again to collapse. Only a worker’s separate stop button stops it.
+Tap the count or progress line to expand the card. Tap again to collapse. Each page shows up to five rows, with open Orca items before workers. Item rows in the progress card and `/status` are read-only. Open `/panel` for item details.
+
+All three views use the same icons. A yellow right half means in progress, a grey lower half means waiting, an orange dot means needs you, and a dotted ring means planned. Closed items use a green circled check for done and a grey slashed circle for canceled.
+
+Worker rows show state, elapsed time and the latest available progress note. Tool inputs, outputs and command lines stay hidden. Only a worker’s separate stop button stops it.
 
 Each turn starts collapsed. The receiver preserves expansion and page selection across clock updates and service restarts. The preview shows up to 900 characters. Providers that publish text only at completion show status until then. The full reply arrives separately.
 

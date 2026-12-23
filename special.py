@@ -1134,6 +1134,7 @@ class App:
             return
         self.nextitems = time.time() + 20
         items = self.items()
+        live.get(self).remember_items(items)
         try:
             self.reconcile(items)
         except Exception as err:

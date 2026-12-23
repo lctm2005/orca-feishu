@@ -18,6 +18,7 @@ class Streaming(unittest.TestCase):
         a = self.a
         self.addCleanup(a.db.close)
         a.verify = Mock()
+        a.items = Mock(return_value={"items": []})
         a.send_chat = lambda *a: self.fail("agent write")
         self.engine = live.get(a)
         self.engine.started = 1000

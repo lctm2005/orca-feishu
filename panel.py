@@ -259,7 +259,7 @@ def single(value, align="left", color=None):
     return dict(tag="div", text=text)
 
 
-def line(c, title, action, icon=None, color=None, number=None, right=""):
+def _columns(title, icon=None, number=None, right=""):
     def col(width, el):
         v = dict(tag="column", width=width, vertical_align="center", elements=[el])
         if width == "weighted":
@@ -268,46 +268,60 @@ def line(c, title, action, icon=None, color=None, number=None, right=""):
 
     cols = []
     if icon:
-        cols.append(col("16px", single(icon, "center", color)))
+        cols.append(col("16px", icon))
     if number is not None:
         cols.append(col("auto", single("#" + str(number))))
     cols.append(col("weighted", single(compact_text(title)[:250])))
     if right:
         cols.append(col("auto", single(right, "right")))
     return dict(
+        tag="column_set", flex_mode="none", horizontal_spacing="8px", columns=cols
+    )
+
+
+def _clickable(c, row, action, *, indent=False):
+    return dict(
         tag="interactive_container",
         width="fill",
-        padding="4px 0px 4px 0px" if icon else "4px 0px 4px 24px",
+        padding="4px 0px 4px 24px" if indent else "4px 0px 4px 0px",
         behaviors=c.act(action),
-        elements=[
-            dict(
-                tag="column_set",
-                flex_mode="none",
-                horizontal_spacing="8px",
-                columns=cols,
-            )
-        ],
+        elements=[row],
     )
+
+
+def line(c, title, action, icon=None, color=None):
+    prefix = single(icon, "center", color) if icon else None
+    return _clickable(c, _columns(title, prefix), action, indent=not icon)
+
+
+def item_icon(status):
+    # Feishu provides circled checks and slashes, but no half-filled circles.
+    if status in ("done", "canceled"):
+        token, color = (
+            ("yes_outlined", "green") if status == "done" else ("ban_outlined", "grey")
+        )
+        # A zero-width text run keeps the native prefix in its own icon column.
+        return dict(
+            single("\u200b", "center"),
+            icon=dict(tag="standard_icon", token=token, color=color),
+        )
+    glyph, color = {
+        "in_progress": ("◑", "yellow"),
+        "waiting": ("◒", "grey"),
+        "planned": ("◌", "grey"),
+        "needs_you": ("●", "orange"),
+    }[status]
+    return single(glyph, "center", color)
+
+
+def item_line(i):
+    """Shared read-only row. Only panel navigation wraps it in a callback."""
+    at = i.get("closedAt") or i.get("lastActivityAt") or i.get("updatedAt")
+    return _columns(i["title"], item_icon(i["status"]), i["number"], short_age(at))
 
 
 def itemrow(c, i):
-    symbol, color = {
-        "in_progress": ("◑", "yellow"),
-        "done": ("✓", "green"),
-        "needs_you": ("●", "orange"),
-        "waiting": ("◷", "yellow"),
-        "planned": ("○", "grey"),
-        "canceled": ("⊘", "grey"),
-    }[i["status"]]
-    return line(
-        c,
-        i["title"],
-        "item:" + str(i["number"]),
-        symbol,
-        color,
-        i["number"],
-        short_age(i.get("closedAt") or i.get("lastActivityAt")),
-    )
+    return _clickable(c, item_line(i), "item:" + str(i["number"]))
 
 
 LABELS = {"pending": "Needs you", "active": "In progress", "closed": "Closed"}

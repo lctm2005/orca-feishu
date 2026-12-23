@@ -4,12 +4,14 @@ import hashlib
 import json
 import secrets
 import sqlite3
+import subprocess
 import time
 from pathlib import Path
 
 import answers
 import live_cards as cards
 import media
+import panel
 import progress
 from runtime import Client, Refusal
 
@@ -48,7 +50,34 @@ class Live:
         self.sample_at = 0
         self.check_after = 0
         self.snapshot = None
+        self.item_expiry = 0
+        self.open_items = None
         self.started = int(time.time() * 1000)
+
+    def remember_items(self, data):
+        # Reuse the verified panel poll, without keeping descriptions or questions.
+        self.open_items = [
+            {k: i[k] for k in ("number", "title", "status")}
+            | {"lastActivityAt": i.get("lastActivityAt") or i.get("updatedAt")}
+            for group in ("pending", "active")
+            for i in panel.in_group(data, group)
+        ]
+        self.item_expiry = time.monotonic() + 25
+
+    def with_items(self, frame, *, refresh=False):
+        if refresh or time.monotonic() >= self.item_expiry:
+            try:
+                self.remember_items(self.app.items())
+            except (
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+                subprocess.SubprocessError,
+            ):
+                self.open_items = None
+                self.item_expiry = time.monotonic() + 10
+        return dict(frame, items=self.open_items)
 
     def scope(self, sid, force=False):
         a = self.app
@@ -161,8 +190,9 @@ class Live:
             stopping = prev.get("stopping", {}) if same else {}
         if not busy:
             page, stopping = -1, {}
-        elif s.get("workers"):
-            page = min(page, (len(s["workers"]) - 1) // cards.PAGE_SIZE)
+        elif sid == a.home and not s.get("readonly"):
+            s = self.with_items(s, refresh=force and page >= 0 and not stopping)
+            page = min(page, (cards.fold_size(s) - 1) // cards.PAGE_SIZE)
             stopping = {
                 w["id"]: stopping[w["id"]] for w in s["workers"] if w["id"] in stopping
             }
@@ -361,6 +391,7 @@ class Live:
             if cmd.view == "status":
                 if a.get("stream"):
                     self.prompts(a.home, s, manual=True)
+                s = self.with_items(s, refresh=True)
                 return self.put_card(a.home, cards.overview(a.name, s), kind="menu")
             v = (
                 cards.overview(a.name, s, True)

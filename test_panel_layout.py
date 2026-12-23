@@ -87,6 +87,33 @@ class Layout(unittest.TestCase):
                 str(panel.more(app, "ref", "job:once", state, [job]).card()),
             )
 
+    def test_item_status_icons(self):
+        expected = {
+            "in_progress": ("◑", "yellow"),
+            "waiting": ("◒", "grey"),
+            "planned": ("◌", "grey"),
+            "needs_you": ("●", "orange"),
+            "done": ("yes_outlined", "green"),
+            "canceled": ("ban_outlined", "grey"),
+        }
+        for status, (symbol, color) in expected.items():
+            with self.subTest(status=status):
+                row = panel.item_line(dict(number=42, title="Example", status=status))
+                icon, number, title = row["columns"]
+                self.assertEqual(icon["width"], "16px")
+                self.assertEqual(row["horizontal_spacing"], "8px")
+                self.assertEqual(number["elements"][0]["text"]["content"], "#42")
+                self.assertEqual(title["width"], "weighted")
+                cell = icon["elements"][0]
+                if symbol.endswith("_outlined"):
+                    self.assertEqual(
+                        cell["icon"], dict(tag="standard_icon", token=symbol, color=color)
+                    )
+                else:
+                    self.assertEqual(cell["text"]["content"], symbol)
+                    self.assertEqual(cell["text"]["text_color"], color)
+                    self.assertEqual(cell["text"]["text_align"], "center")
+
     def test_short_times(self):
         with patch("panel.nowms", return_value=2000000000):
             self.assertEqual(

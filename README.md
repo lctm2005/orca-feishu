@@ -19,7 +19,7 @@ Ask `Orders` to investigate duplicate orders on your desktop. Send `/connect` to
 
 - **Check progress** with `/panel`. Browsing the panel never starts a task.
 - **Make a decision** with `/needs`. Preview your answer, or [pair a client](docs/native-answers.md) to submit it to the original item and check the receipt.
-- With [live controls](docs/runtime.md), tap **活跃 2/2** (2 active) on a progress card to see both subtasks, elapsed time and progress notes. You can stop an eligible subtask individually.
+- With [live controls](docs/runtime.md), tap the **item or activity count** on a progress card to see open items, subtasks, elapsed time and progress notes. You can stop an eligible subtask individually.
 
 ## Review thread handoff
 

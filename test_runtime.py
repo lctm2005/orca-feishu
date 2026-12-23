@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import live
+import panel
 import test_local
 from commands import classify
 from runtime import Refusal
@@ -14,6 +15,7 @@ class RuntimeTest(unittest.TestCase):
         test_local.Cases.setUp(self)
         self.addCleanup(self.a.db.close)
         self.a.verify = lambda *args: None
+        self.a.items = Mock(return_value={"items": []})
         self.a.chat_ids = {self.a.home}
         self.a.send_chat = lambda *args: self.fail("leaked control")
         self.a.activate = lambda *args: None
@@ -452,6 +454,102 @@ class RuntimeTest(unittest.TestCase):
             value=matched["behaviors"][0]["value"],
             **kwargs,
         )
+
+    def test_item_status_survives_failed_dispatch_and_missing_workers(self):
+        self.a.items.return_value = {
+            "items": [
+                dict(number=66, status="waiting", title="事务"),
+                dict(
+                    number=67,
+                    status="waiting",
+                    title="SELECT FOR UPDATE",
+                    description="secret",
+                ),
+                dict(number=73, status="done", title="closed"),
+                dict(number=79, status="in_progress", title="回归调查"),
+            ]
+        }
+        self.s["workers"] = [
+            dict(
+                id="old",
+                title="Demo #67 · SELECT FOR UPDATE",
+                state="failed",
+                stop=False,
+                start=1,
+            ),
+        ]
+        self.live.summary(self.a.home, self.s, True)
+        self.assertIn("事项 3", str(self.sent))
+        self.a.inbound(self.fold_click())
+        expanded = str(self.cards[-1])
+        self.assertLess(expanded.index("#79"), expanded.index("#66"))
+        self.assertIn("SELECT FOR UPDATE", expanded)
+        self.assertEqual(expanded.count("◒"), 2)
+        self.assertIn("◑", expanded)
+        self.assertNotIn("等待中", expanded)
+        self.assertNotIn("进行中", expanded)
+        for text in ("失败", "#73", "secret", "worker_stop_"):
+            self.assertNotIn(text, expanded)
+        self.dm_event("/status")
+        status = str(self.sent[-1])
+        self.assertLess(status.index("◒"), status.index("#67"))
+        self.assertLess(status.index("子任务 ·"), status.index("子任务执行失败"))
+        self.assertFalse(self.submitted)
+
+    def test_item_icons_match_panel_without_adding_live_actions(self):
+        items = [
+            dict(number=n, title="示例", status=status, lastActivityAt=1700000000000)
+            for n, status in enumerate(("needs_you", "in_progress", "waiting", "planned"), 1)
+        ]
+        self.a.items.return_value = {"items": items}
+        with patch("panel.nowms", return_value=1700000120000):
+            self.live.summary(self.a.home, self.s, True)
+            self.a.inbound(self.fold_click())
+            self.dm_event("/status")
+            for card in (self.cards[-1], self.sent[-1][0]):
+                for item in items:
+                    row = panel.item_line(item)
+                    self.assertIn(row, card["body"]["elements"])
+                    self.assertNotIn("behaviors", row)
+        self.assertFalse(self.submitted)
+
+    def test_item_pages_refresh_and_do_not_change_worker_stop_target(self):
+        self.a.items.return_value = {
+            "items": [
+                dict(number=n, status="waiting", title="waiting item") for n in range(6)
+            ]
+        }
+        self.fold_fixture(1)
+        self.a.inbound(self.fold_click())
+        self.assertNotIn("worker_stop_", str(self.cards[-1]))
+        self.press("下一页")
+        self.assertIn("#5", str(self.cards[-1]))
+        self.assertIn("waiting item", str(self.cards[-1]))
+        self.assertIn("worker_stop_0", str(self.cards[-1]))
+        old = self.fold_click("worker_stop_0", "button")
+        self.a.items.return_value = {"items": []}
+        self.s["workers"] = []
+        self.s.update(running=True, working=True)
+        self.live.summary(self.a.home, self.s, True)
+        self.a.inbound(old)
+        self.assertNotIn("waiting item", str(self.cards[-1]))
+        self.assertTrue(
+            all(
+                c.args[0] == "snapshot" for c in self.live.client.request.call_args_list
+            )
+        )
+
+    def test_items_only_and_failed_refresh(self):
+        self.live.remember_items(
+            {"items": [dict(number=67, status="waiting", title="Task")]}
+        )
+        self.live.summary(self.a.home, self.s, True)
+        self.a.items.assert_not_called()
+        self.a.items.side_effect = ValueError("invalid binding")
+        self.a.inbound(self.fold_click())
+        self.assertIn("事项暂不可用", str(self.cards[-1]))
+        self.assertNotIn("#67", str(self.cards[-1]))
+        self.assertFalse(self.submitted)
 
     def test_fold_keeps_one_message_and_survives_ticks_and_restart(self):
         self.fold_fixture()

@@ -4,6 +4,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import panel
 from cards import (
     OtherAnswerError,
     add_other,
@@ -193,7 +194,7 @@ WORKER_LABELS = {
     "needs-you": "待确认",
     "saving": "保存中",
     "stopping": "停止中",
-    "failed": "失败",
+    "failed": "子任务执行失败",
     "unavailable": "不可用",
     "unexpected": "异常",
 }
@@ -236,7 +237,7 @@ def _line(text, color=None, small=False):
 def _fold_row(v, s, worker, index, stopping):
     state = worker["state"]
     agent = (worker.get("agent") or "Worker").lower()
-    icon, color = {"claude": ("✳", "orange"), "codex": ("◈", "blue")}.get(
+    icon, color = {"claude": ("✳\ufe0e", "orange"), "codex": ("◈", "blue")}.get(
         agent, ("◉", "grey")
     )
     title = worker.get("title") or agent
@@ -249,7 +250,7 @@ def _fold_row(v, s, worker, index, stopping):
     if note and active_worker(worker) and worker["id"] not in stopping:
         status += " · " + compact_text(note)
     cols = [
-        _column("18px", _line(icon, color)),
+        _column("16px", panel.single(icon, "center", color)),
         _column(
             "weighted", _line(compact_text(title)[:170]), _line(status, "grey", True)
         ),
@@ -291,13 +292,26 @@ def _fold_row(v, s, worker, index, stopping):
     )
 
 
+def fold_workers(s):
+    # A failed dispatch can remain in the dock long after its item moves on.
+    # Keep that history in /status, never infer an item state from a worker title.
+    return [w for w in s.get("workers", []) if w["state"] != "failed" or w.get("stop")]
+
+
+def fold_size(s):
+    return len(s.get("items") or []) + len(fold_workers(s))
+
+
 def worker_fold(v, s, line, page, stopping):
-    workers = ordered_workers(s["workers"])
+    items = s.get("items") or []
+    workers = ordered_workers(fold_workers(s))
     active = sum(active_worker(w) for w in workers)
-    pages = (len(workers) + PAGE_SIZE - 1) // PAGE_SIZE
+    pages = (len(items) + len(workers) + PAGE_SIZE - 1) // PAGE_SIZE
     page = min(page, pages - 1)
     opened = page >= 0
     marker = "▴" if opened else "▾"
+    activity = f"活跃 {active}/{len(workers)}"
+    summary = f"事项 {len(items)}" if items else activity
     v.actions["fold"] = {"fold": -1 if opened else 0}
     v.elements.append(
         dict(
@@ -314,9 +328,7 @@ def worker_fold(v, s, line, page, stopping):
                         _column("weighted", _line(line)),
                         _column(
                             "auto",
-                            _line(
-                                f"活跃 {active}/{len(workers)}　{marker}", "grey", True
-                            ),
+                            _line(f"{summary}　{marker}", "grey", True),
                         ),
                     ],
                 )
@@ -326,7 +338,16 @@ def worker_fold(v, s, line, page, stopping):
     if not opened:
         return
     start = page * PAGE_SIZE
-    for index, w in enumerate(workers[start : start + PAGE_SIZE]):
+    end = start + PAGE_SIZE
+    if start < len(items):
+        v.elements.append(_line("Orca 事项", "grey", True))
+        v.elements.extend(panel.item_line(i) for i in items[start:end])
+    elif "items" in s and s["items"] is None:
+        v.elements.append(_line("事项暂不可用", "grey", True))
+    visible = workers[max(0, start - len(items)) : max(0, end - len(items))]
+    if visible:
+        v.elements.append(_line(f"子任务 · {activity}", "grey", True))
+    for index, w in enumerate(visible):
         v.elements.append(_fold_row(v, s, w, index, stopping))
     if pages > 1:
         buttons = []
@@ -354,13 +375,15 @@ def heartbeat(name, s, *, page=-1, stopping=None):
         line += " · " + duration((till - start) / 1000)
     v = View(name, label, theme, compact=True)
     if (
-        s.get("workers")
-        and not s.get("readonly")
+        not s.get("readonly")
         and (workers_active(s) or s["running"] or s["working"])
+        and fold_size(s)
     ):
         worker_fold(v, s, line, page, stopping or {})
     else:
         v.elements.append(plain(line))
+        if "items" in s and s["items"] is None:
+            v.elements.append(_line("事项暂不可用", "grey", True))
     if s.get("draft") and s["running"]:
         v.elements.append(md(prose(s["draft"])))
     return v
@@ -393,6 +416,14 @@ def overview(name, s, detail=False):
         v.elements.append(md(prose(s["draft"])))
     if s["prompts"]:
         v.elements.append(plain(f"待处理请求 {len(s['prompts'])} 项"))
+    if s.get("items"):
+        items = s["items"]
+        v.elements.append(md(f"**Orca 事项 · {len(items)}**"))
+        v.elements.extend(panel.item_line(i) for i in items[:PAGE_SIZE])
+        if len(items) > PAGE_SIZE:
+            v.elements.append(plain("更多事项请查看 /panel"))
+    elif "items" in s and s["items"] is None:
+        v.elements.append(plain("事项暂不可用，请稍后查看 /panel。"))
     workers = s.get("workers", [])
     if workers:
         count = sum(active_worker(w) for w in workers)
