@@ -2,9 +2,14 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md) · [README](README.md)
 
-## Unreleased
+## [0.3.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.3.0) · 2026-12-23
 
-- [Review handoff](docs/review.md#verify-registration) recognizes Codex `shell` entries for both automatic and explicit receipts alongside Claude Code `Bash` entries.
+- Register review threads from Codex and Claude Code with either automatic or explicit submission receipts.
+- See open items alongside subtasks on progress cards and in `/status`. Status icons now match `/panel`.
+- Compare alternatives in separate shaded blocks. Expanded answer lists put the recommended choice first and mark it with a star. No answer is preselected.
+- Watch the 18-second Feishu walkthrough in either README and see where each component runs in the deployment diagram.
+
+Run `npx orca-feishu@0.3.0 --no-setup` to update the files, then [restart each bot](README.md#upgrade-an-existing-installation). Review handoff remains opt-in.
 
 ## [0.2.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) · 2026-12-22
 

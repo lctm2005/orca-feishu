@@ -2,9 +2,14 @@
 
 [English](CHANGELOG.md) · **简体中文** · [项目首页](README.zh-CN.md)
 
-## 未发布
+## [0.3.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.3.0) · 2026-12-23
 
-- [跨会话评审接力](docs/review.zh-CN.md#验证送审登记)新增 Codex 的 `shell` 回执识别，支持自动登记和显式回执。保留 Claude Code 的 `Bash` 支持。
+- 评审接力支持 Codex 和 Claude Code，均可通过送审脚本自动登记或使用显式回执。
+- 进度卡和 `/status` 现在一起显示开放事项与子任务，状态图标与 `/panel` 一致。
+- 答题卡为每个方案提供独立底块，推荐项置顶并标星。默认不预选，仍需本人点击提交。
+- 中英文首页增加 18 秒交互演示和部署架构图。
+
+运行 `npx orca-feishu@0.3.0 --no-setup` 更新文件，再按[升级说明](README.zh-CN.md#升级已有安装)逐个重启。评审接力仍默认关闭。
 
 ## [0.2.0](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) · 2026-12-22
 

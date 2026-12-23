@@ -33,8 +33,8 @@
 
 | Orca Feishu 版本 | Claude Code | Codex |
 | --- | --- | --- |
-| 已发布的 v0.2.0 | 支持 | 不支持 |
-| 当前源码（未发布） | 支持 | 支持 |
+| v0.3.0 | 支持 | 支持 |
+| v0.2.0 | 支持 | 不支持 |
 
 仅限主会话直接派发的本机开发会话。登记需要完整送审回执，已验证 Orca 1.4.305 的 `Bash` 和 `shell` 日志。此限制不影响私聊同步。[验证登记](docs/review.zh-CN.md#验证送审登记)
 
@@ -53,7 +53,7 @@
 > [!IMPORTANT]
 > **普通私聊消息可能触发 Bot 在其权限范围内执行任务。** 首次体验建议发送 `/panel`，浏览面板不会启动新任务。开启同步后，主会话中所有新增的可见回复都可能发到私聊，包括从其他入口发起的任务。接入前请了解[服务读取和保存的数据](SECURITY.zh-CN.md)。
 
-**一键安装仅支持 Linux（x86_64 或 ARM64）。** 你可以在 Mac 上用飞书和已部署的 Bot 聊天。如果 Orca 只运行在 Mac 上，当前的 [v0.2.0 发布包](https://github.com/lctm2005/orca-feishu/releases/tag/v0.2.0) 不适用，`npx` 和安装脚本都会在 macOS 上退出。
+**一键安装仅支持 Linux（x86_64 或 ARM64）。** 你可以在 Mac 上用飞书和已部署的 Bot 聊天。如果 Orca 只运行在 Mac 上，当前的 [v0.3.0 发布包](https://github.com/lctm2005/orca-feishu/releases/tag/v0.3.0) 不适用，`npx` 和安装脚本都会在 macOS 上退出。
 
 先在 Orca 打开助手的主会话，再用运行 Orca 的系统账号执行以下命令。需要 Node.js 18+（含 npx）、Python 3.11+、tar 和 sha256sum。
 
@@ -93,6 +93,17 @@ ORCA_FEISHU_OFFLINE="$PWD" bash install.sh
 ```
 
 </details>
+
+### 升级已有安装
+
+以下命令只更新本机文件，不会重新配对或重启正在运行的服务。
+
+```sh
+npx orca-feishu@0.3.0 --no-setup
+~/.local/bin/orca-feishu --version
+```
+
+使用向导配置的服务，运行 `orca-feishu restart` 并选择要切换到新版本的 Bot。多个 Bot 请逐个重启。手动部署的服务请参考[迁移指南](docs/cc-gateway.zh-CN.md)。
 
 ### 下次怎么用
 

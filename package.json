@@ -1,8 +1,8 @@
 {
   "name": "orca-feishu",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Connect an Orca Bot's Home Chat to Feishu with a guided Linux installer",
+  "description": "Pair each Orca Bot with a Feishu bot to follow tasks, answer questions and route code review feedback.",
   "license": "MIT",
   "repository": {
     "type": "git",

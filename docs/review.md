@@ -18,7 +18,7 @@ The app and root are read back before delivery. A same-app reply needs independe
 
 ## Setup
 
-Version 0.2.0 only recognizes Claude Code `Bash` receipts. For Codex, [verify registration](#verify-registration) first. Timer templates are in `~/.local/share/orca-feishu-cli/current/docs/`. Sending `/detach` in a DM leaves the timer running.
+Version 0.3.0 supports both Claude Code and Codex. [Verify registration](#verify-registration) before starting the timer. Timer templates are in `~/.local/share/orca-feishu-cli/current/docs/`. Sending `/detach` in a DM leaves the timer running.
 
 Use Python 3.11+, zstd, orca-ide and an authenticated lark-cli with thread read access. Set `D="$HOME/.local/state/orca-feishu/review-example"`. Create a dedicated directory with mode 0700 and a review.toml file with mode 0600. Replace the synthetic IDs using local bot list, bot chats and the selected profile's auth status.
 
@@ -38,25 +38,25 @@ Inspect the [service](orca-feishu-review@.service) and [timer](orca-feishu-revie
 orca-feishu review preview --config "$D/review.toml"
 orca-feishu review init --config "$D/review.toml"
 install -d "$HOME/.config/systemd/user"
-install -m 600 docs/orca-feishu-review@.{service,timer} "$HOME/.config/systemd/user/"
+install -m 600 "$HOME/.local/share/orca-feishu-cli/current/docs/"orca-feishu-review@.{service,timer} "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
 systemctl --user enable --now orca-feishu-review@review-example.timer
 orca-feishu review status --config "$D/review.toml"
 ```
 
-Init baselines receipts from the previous day without replaying history. Watches last 14 days from submission. Polling starts at about one minute and slows to ten minutes after six idle hours and hourly after one day. Changes settle for 90 seconds and notifications for a thread are spaced at least ten minutes apart. Short-lived waits have independent cursors.
+Initialization records the previous day’s submissions without replaying old replies. Each thread is tracked for 14 days from submission. Polling starts at about one minute and slows to ten minutes after six idle hours and hourly after one day. Changes settle for 90 seconds and notifications for a thread are spaced at least ten minutes apart. Short-lived waits have independent cursors.
 
 ## Verify registration
 
-Current source recognizes Claude Code `Bash` and Codex `shell` journal entries in Orca 1.4.305. The command must be complete with a zero exit code when present. Chat text, file reads, searches, failed commands and incomplete output that cannot be restored are skipped.
+Version 0.3.0 recognizes Claude Code `Bash` and Codex `shell` journal entries in Orca 1.4.305. The command must be complete with a zero exit code when present. Chat text, file reads, searches, failed commands and incomplete output that cannot be restored are skipped.
 
-After configuring `review.toml` and submitting a review from the developer chat, run this command from the updated source tree on the same Linux host. The first preview looks back 24 hours and sends no reminders.
+After configuring `review.toml` and submitting a review from the developer chat, run this command on the same Linux host with v0.3.0 installed. The first preview looks back 24 hours and sends no reminders.
 
 ```sh
-python3 -B cli.py review preview --config "$D/review.toml"
+orca-feishu review preview --config "$D/review.toml"
 ```
 
-In `watches`, verify `root` (Feishu root message), `worker` (developer chat) and `task`. Check that `error` is null and there is no conflict. Repeat after Orca upgrades. Preview leaves installed services unchanged. For unreleased source, use the same checkout for initialization and scheduled polling. In the service template, replace `%h/.local/bin/orca-feishu` with the actual absolute paths, for example `/usr/bin/python3 -B /path/to/orca-feishu/cli.py`.
+In `watches`, verify `root` (Feishu root message), `worker` (developer chat) and `task`. Check that `error` is null and there is no conflict. Repeat after Orca upgrades. Preview leaves installed services unchanged.
 
 ## Operations
 

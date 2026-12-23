@@ -14,7 +14,7 @@
 
 ## 开通
 
-v0.2.0 仅识别 Claude Code 的 `Bash` 回执。使用 Codex 时，请先[验证送审登记](#验证送审登记)。定时器模板位于 `~/.local/share/orca-feishu-cli/current/docs/`。私聊发送 `/detach` 不会停用定时器。
+v0.3.0 起支持 Claude Code 和 Codex。启动定时器前，请先[验证送审登记](#验证送审登记)。定时器模板位于 `~/.local/share/orca-feishu-cli/current/docs/`。私聊发送 `/detach` 不会停用定时器。
 
 1. 在 Linux 上准备 Python 3.11+、zstd、orca-ide、lark-cli。使用已登录且可以读取相应话题的配置档。每个实例独占一个 0700 私有目录。下面的标识符均为示例。
 
@@ -47,7 +47,7 @@ orca-feishu review init --config "$D/review.toml"
 
 ```sh
 install -d "$HOME/.config/systemd/user"
-install -m 600 docs/orca-feishu-review@.{service,timer} "$HOME/.config/systemd/user/"
+install -m 600 "$HOME/.local/share/orca-feishu-cli/current/docs/"orca-feishu-review@.{service,timer} "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
 systemctl --user enable --now orca-feishu-review@review-example.timer
 orca-feishu review status --config "$D/review.toml"
@@ -55,15 +55,15 @@ orca-feishu review status --config "$D/review.toml"
 
 ## 验证送审登记
 
-当前源码支持 Orca 1.4.305 中 Claude Code 的 `Bash` 和 Codex 的 `shell` 日志。两者都要求命令已完成，若有退出码则必须为 0。普通聊天、读取文件、搜索、失败的命令和无法还原完整输出的记录均跳过。
+v0.3.0 支持 Orca 1.4.305 中 Claude Code 的 `Bash` 和 Codex 的 `shell` 日志。两者都要求命令已完成，若有退出码则必须为 0。普通聊天、读取文件、搜索、失败的命令和无法还原完整输出的记录均跳过。
 
-在同一台 Linux 主机上配置好 `review.toml`，让开发会话完成一次送审，再从包含此改动的仓库根目录运行以下命令。首次预览只查最近 24 小时的送审，不会发送提醒。
+在同一台 Linux 主机上配置好 `review.toml`，让开发会话完成一次送审，再用已安装的 v0.3.0 执行预览。首次预览只查最近 24 小时的送审，不会发送提醒。
 
 ```sh
-python3 -B cli.py review preview --config "$D/review.toml"
+orca-feishu review preview --config "$D/review.toml"
 ```
 
-在 `watches` 中核对 `root`（飞书根消息）、`worker`（开发会话）和 `task`（任务），确认 `error` 为空且没有冲突。升级 Orca 后请重新验证。预览不会升级已安装的服务。使用未发布源码时，初始化和定时器的 `poll` 也要调用同一份源码，例如将服务模板里的 `%h/.local/bin/orca-feishu` 换成 `/usr/bin/python3 -B /绝对路径/orca-feishu/cli.py`，按本机实际路径填写。
+在 `watches` 中核对 `root`（飞书根消息）、`worker`（开发会话）和 `task`（任务），确认 `error` 为空且没有冲突。升级 Orca 后请重新验证。预览不会更新已安装的服务。
 
 ## 登记与去重
 
