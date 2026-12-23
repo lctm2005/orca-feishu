@@ -15,7 +15,9 @@ During setup, pair the Feishu bot **Order Desk** with the Orca Bot `Orders` **1:
 
 Ask `Orders` to investigate duplicate orders on your desktop. Send `/connect` to Order Desk to receive new replies on your phone. When the cause turns up, reply “Add a regression test first.” The same bot continues the investigation.
 
-![Feishu DM example. Orca reproduces duplicate orders on retry. You ask for a regression test in the same chat.](docs/home-chat.svg) ![Item card example. Choose to return the existing order, submit to item 42 and check the receipt.](docs/item-card.svg)
+![Feishu DM demo. Send /connect, expand progress, compare options, submit an answer to item 42 and see the receipt.](docs/demo.svg)
+
+*18-second loop with sample data. Expanding progress and submitting answers require a paired client.*
 
 - **Check progress** with `/panel`. Browsing the panel never starts a task.
 - **Make a decision** with `/needs`. Preview your answer, or [pair a client](docs/native-answers.md) to submit it to the original item and check the receipt.
@@ -23,13 +25,9 @@ Ask `Orders` to investigate duplicate orders on your desktop. Send `/connect` to
 
 ## Review thread handoff
 
-On Monday, the developer chat assigned by `Orders` posts the fix for review in a Feishu group. On Tuesday, someone asks, “What if two retries arrive at the same time?” **You don’t have to find yesterday’s chat and forward the question.**
+A reviewer asks about concurrent retries the day after you post the fix. Enable [review handoff](docs/review.md#setup) to track registered threads for 14 days and notify the right chat. No manual forwarding or automatic merges.
 
 ![Example review thread. A fix is submitted on Monday. A reviewer asks about concurrent retries on Tuesday.](docs/review-handoff.svg) ![While the task is active, the developer chat gets the reminder once idle. Afterward, the bot that assigned the task gets it in Home Chat.](docs/review-routing.svg)
-
-If the task is still active, the **original developer chat** gets a reminder when idle. Once the task ends, the reminder goes to **the Home Chat of `Orders`**.
-
-Handoff tracks each registered thread for 14 days from submission. It sends reminders without approving or merging code. [Enable review handoff](docs/review.md#setup)
 
 ### Review handoff compatibility
 
@@ -38,9 +36,7 @@ Handoff tracks each registered thread for 14 days from submission. It sends remi
 | Released v0.2.0 | Supported | Unsupported |
 | Current source (unreleased) | Supported | Supported |
 
-This table covers **review thread registration** only. DM sync is independent. Home Chat must assign the work directly to a local developer chat. Its Orca journal must contain a complete submission receipt. A standalone terminal command or an MR link alone cannot register a thread.
-
-We checked the Orca 1.4.305 journal formats for Claude Code (`Bash`) and Codex (`shell`). [Preview registration from source](docs/review.md#verify-registration)
+Registration requires a complete receipt from a local chat assigned directly by Home Chat. We verified Orca 1.4.305’s `Bash` and `shell` formats. DM sync is independent. [Verify registration](docs/review.md#verify-registration)
 
 ## Deployment
 

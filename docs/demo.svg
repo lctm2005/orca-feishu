@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="732" height="506" viewBox="0 0 732 506" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Order Desk · Feishu DM demo</title>
+<desc id="desc">Connect to Orders, expand task progress, choose how to handle duplicate orders, then submit to item 42 and check the receipt. Illustrative data.</desc>
+<style>
+.motion{animation-duration:18s;animation-iteration-count:infinite;animation-timing-function:linear}
+.start{animation-name:start}@keyframes start{0%,32%{opacity:1}33%,99%{opacity:0}100%{opacity:1}}
+.expand{animation-name:expand;opacity:0}@keyframes expand{0%,12%,33%,100%{opacity:0}13%,32%{opacity:1}12%{transform:translateY(6px)}13%,33%{transform:translateY(0)}}
+.answer{animation-name:answer;opacity:0}@keyframes answer{0%,32%,81%,100%{opacity:0}33%,80%{opacity:1}32%{transform:translateY(6px)}33%,81%{transform:translateY(0)}}
+.select{animation-name:select;opacity:0}@keyframes select{0%,57%,69%,100%{opacity:0}58%,68%{opacity:1}57%{transform:translateY(6px)}58%,69%{transform:translateY(0)}}
+.chosen{animation-name:chosen;opacity:0}@keyframes chosen{0%,68%,81%,100%{opacity:0}69%,80%{opacity:1}68%{transform:translateY(6px)}69%,81%{transform:translateY(0)}}
+.receipt{animation-name:receipt;opacity:0}@keyframes receipt{0%,80%,100%,100%{opacity:0}81%,99%{opacity:1}80%{transform:translateY(6px)}81%,100%{transform:translateY(0)}}
+.follow{animation-name:follow;opacity:0}@keyframes follow{0%,89%,100%,100%{opacity:0}90%,99%{opacity:1}89%{transform:translateY(6px)}90%,100%{transform:translateY(0)}}
+@keyframes tap12{0%,9%,14%,100%{opacity:0}10%,12%{opacity:1}9%{transform:translate(16px,15px)}12%{transform:translate(0,0)}}
+@keyframes tap57{0%,54%,59%,100%{opacity:0}55%,57%{opacity:1}54%{transform:translate(16px,15px)}57%{transform:translate(0,0)}}
+@keyframes tap68{0%,65%,70%,100%{opacity:0}66%,68%{opacity:1}65%{transform:translate(16px,15px)}68%{transform:translate(0,0)}}
+@keyframes tap80{0%,77%,82%,100%{opacity:0}78%,80%{opacity:1}77%{transform:translate(16px,15px)}80%{transform:translate(0,0)}}
+.step0{animation-name:step0;opacity:0}@keyframes step0{0%,32.8%{opacity:1}33%,100%{opacity:0}}
+.step1{animation-name:step1;opacity:0}@keyframes step1{0%,32.8%{opacity:0}33%,80.8%{opacity:1}81%,100%{opacity:0}}
+.step2{animation-name:step2;opacity:0}@keyframes step2{0%,80.8%{opacity:0}81%,99.8%{opacity:1}100%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.motion{animation:none!important;opacity:0}.answer,.chosen,.step1{opacity:1}}
+</style>
+<rect x="0" y="0" width="732" height="506" rx="18" fill="#171a20" stroke="none"/>
+<rect x="20" y="13" width="46" height="46" rx="14" fill="#3066d7" stroke="none"/>
+<path d="M26 38Q31 32 39 33L43 23 49 33Q56 37 59 29Q62 34 57 39Q53 49 40 49Q29 49 26 38" fill="#f5fbff"/><path d="M30 42Q40 45 55 39Q46 53 33 46Z" fill="#86d4f7"/>
+<circle cx="35" cy="38" r="2" fill="#123667"/>
+<text x="80" y="44" font-size="23" fill="#f4f6fb" font-weight="700" text-anchor="start">Order Desk</text>
+<text x="221" y="43" font-size="17" fill="#b6bfcd" font-weight="400" text-anchor="start">Feishu DM</text>
+<circle cx="531" cy="36" r="5" fill="#74e4be"/>
+<text x="546" y="42" font-size="17" fill="#74e4be" font-weight="600" text-anchor="start">Orders · Home Chat</text>
+<path d="M0 73H732" stroke="#3f4652" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="motion start">
+<rect x="552" y="94" width="152" height="46" rx="13" fill="#284b80" stroke="none"/>
+<text x="628" y="124" font-size="21" fill="#f4f6fb" font-weight="600" text-anchor="middle">/connect</text>
+<circle cx="40" cy="168" r="5" fill="#74e4be"/>
+<text x="55" y="175" font-size="18" fill="#74e4be" font-weight="400" text-anchor="start">Connected to Orders · Sync on</text>
+<rect x="28" y="194" width="676" height="234" rx="13" fill="#272c34" stroke="none"/>
+<text x="50" y="230" font-size="22" fill="#f4f6fb" font-weight="700" text-anchor="start">#42   Investigate duplicate orders</text>
+<text x="50" y="265" font-size="20" fill="#f4f6fb" font-weight="400" text-anchor="start">Reproduced. Retrying a payment creates a second order.</text>
+<path d="M50 284H682" stroke="#3f4652" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="59" cy="311" r="8" fill="#f8bf43"/>
+<path d="M59 305a6 6 0 0 0 0 12z" stroke="#272c34" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="81" y="318" font-size="19" fill="#f4f6fb" font-weight="400" text-anchor="start">Running · 1m 04s</text>
+<text x="651" y="318" font-size="18" fill="#94bcff" font-weight="600" text-anchor="end">2 items</text>
+<path d="M662 307l7 7 7 -7" stroke="#94bcff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="motion expand">
+<rect x="649" y="293" width="40" height="30" rx="0" fill="#272c34" stroke="none"/>
+<path d="M662 315l7 -7 7 7" stroke="#94bcff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="50" y="359" font-size="21" fill="#ffbf49" font-weight="400" text-anchor="start">◑</text>
+<text x="81" y="359" font-size="19" fill="#f4f6fb" font-weight="400" text-anchor="start">#42   Reproduce the retry</text>
+<text x="677" y="359" font-size="17" fill="#b6bfcd" font-weight="400" text-anchor="end">1m</text>
+<text x="50" y="400" font-size="21" fill="#b6bfcd" font-weight="400" text-anchor="start">◒</text>
+<text x="81" y="400" font-size="19" fill="#f4f6fb" font-weight="400" text-anchor="start">#43   Wait for regression tests</text>
+<text x="677" y="400" font-size="17" fill="#b6bfcd" font-weight="400" text-anchor="end">2m</text>
+</g>
+</g>
+<g class="motion" opacity="0" style="animation-name:tap12"><circle cx="667" cy="310" r="13" fill="#88b6ff" fill-opacity=".24" stroke="#dce9ff" stroke-width="2"/><path d="M667 310l4 22 5 -7 8 8 4 -4 -8 -8 8 -3z" fill="white" stroke="#14243c" stroke-width="1.5"/></g>
+<g class="motion answer">
+<rect x="28" y="89" width="676" height="350" rx="13" fill="#272c34" stroke="none"/>
+<rect x="28" y="89" width="676" height="49" rx="12" fill="#49331f" stroke="none"/>
+<rect x="28" y="119" width="676" height="19" rx="0" fill="#49331f" stroke="none"/>
+<text x="48" y="121" font-size="21" fill="#ffc377" font-weight="700" text-anchor="start">#42   Duplicate orders  ·  Needs you</text>
+<rect x="46" y="151" width="640" height="44" rx="7" fill="#181c22" stroke="none"/>
+<rect x="58" y="160" width="38" height="26" rx="5" fill="#2b405e" stroke="none"/>
+<text x="77" y="179" font-size="16" fill="#94bcff" font-weight="600" text-anchor="middle">P0</text>
+<text x="109" y="180" font-size="18" fill="#f4f6fb" font-weight="400" text-anchor="start">Return the existing order for the same payment.</text>
+<rect x="46" y="203" width="640" height="44" rx="7" fill="#181c22" stroke="none"/>
+<rect x="58" y="212" width="38" height="26" rx="5" fill="#2b405e" stroke="none"/>
+<text x="77" y="231" font-size="16" fill="#94bcff" font-weight="600" text-anchor="middle">P1</text>
+<text x="109" y="232" font-size="18" fill="#f4f6fb" font-weight="400" text-anchor="start">Reject the retry and let the caller handle the error.</text>
+<rect x="46" y="255" width="640" height="101" rx="7" fill="#181c22" stroke="none"/>
+<text x="60" y="282" font-size="19" fill="#f4f6fb" font-weight="700" text-anchor="start">1. How should we handle retries?</text>
+<text x="61" y="314" font-size="18" fill="#ffc377" font-weight="600" text-anchor="start">A   ★ Suggested   Return the existing order for this payment</text>
+<text x="61" y="341" font-size="18" fill="#f4f6fb" font-weight="400" text-anchor="start">B     Reject the retry</text>
+<rect x="46" y="372" width="377" height="49" rx="8" fill="#22262c" stroke="#667181"/>
+<text x="62" y="403" font-size="18" fill="#b6bfcd" font-weight="400" text-anchor="start">Select an answer</text>
+<path d="M389 393l7 7 7 -7" stroke="#b6bfcd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="437" y="372" width="249" height="49" rx="8" fill="#396deb" stroke="none"/>
+<text x="561" y="404" font-size="19" fill="#f4f6fb" font-weight="700" text-anchor="middle">Submit to item #42</text>
+<g class="motion select">
+<rect x="46" y="247" width="377" height="123" rx="9" fill="#394558" stroke="#7887a0"/>
+<rect x="51" y="252" width="367" height="36" rx="5" fill="#284b80" stroke="none"/>
+<text x="62" y="277" font-size="18" fill="#f4f6fb" font-weight="400" text-anchor="start">A · Return the existing order…</text>
+<text x="62" y="314" font-size="18" fill="#f4f6fb" font-weight="400" text-anchor="start">B · Reject the retry</text>
+<text x="62" y="352" font-size="18" fill="#b6bfcd" font-weight="400" text-anchor="start">Other (write in)</text>
+</g>
+<g class="motion chosen">
+<rect x="46" y="372" width="377" height="49" rx="8" fill="#22262c" stroke="#94bcff"/>
+<text x="62" y="403" font-size="18" fill="#f4f6fb" font-weight="400" text-anchor="start">A · Return the existing order…</text>
+<path d="M389 393l7 7 7 -7" stroke="#b6bfcd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g class="motion" opacity="0" style="animation-name:tap57"><circle cx="396" cy="395" r="13" fill="#88b6ff" fill-opacity=".24" stroke="#dce9ff" stroke-width="2"/><path d="M396 395l4 22 5 -7 8 8 4 -4 -8 -8 8 -3z" fill="white" stroke="#14243c" stroke-width="1.5"/></g>
+<g class="motion" opacity="0" style="animation-name:tap68"><circle cx="336" cy="268" r="13" fill="#88b6ff" fill-opacity=".24" stroke="#dce9ff" stroke-width="2"/><path d="M336 268l4 22 5 -7 8 8 4 -4 -8 -8 8 -3z" fill="white" stroke="#14243c" stroke-width="1.5"/></g>
+<g class="motion" opacity="0" style="animation-name:tap80"><circle cx="626" cy="396" r="13" fill="#88b6ff" fill-opacity=".24" stroke="#dce9ff" stroke-width="2"/><path d="M626 396l4 22 5 -7 8 8 4 -4 -8 -8 8 -3z" fill="white" stroke="#14243c" stroke-width="1.5"/></g>
+<g class="motion receipt">
+<rect x="28" y="105" width="676" height="173" rx="13" fill="#272c34" stroke="none"/>
+<rect x="28" y="105" width="676" height="53" rx="12" fill="#183f38" stroke="none"/>
+<rect x="28" y="136" width="676" height="22" rx="0" fill="#183f38" stroke="none"/>
+<path d="M50 132l5 5 10 -11" stroke="#74e4be" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="80" y="139" font-size="22" fill="#74e4be" font-weight="700" text-anchor="start">#42   Answer submitted</text>
+<text x="50" y="199" font-size="19" fill="#b6bfcd" font-weight="400" text-anchor="start">How should we handle retries?</text>
+<text x="50" y="242" font-size="23" fill="#f4f6fb" font-weight="700" text-anchor="start">Return the existing order</text>
+<g class="motion follow">
+<text x="31" y="323" font-size="17" fill="#b6bfcd" font-weight="400" text-anchor="start">Order Desk  ·  Now</text>
+<rect x="28" y="340" width="676" height="69" rx="12" fill="#223a55" stroke="none"/>
+<text x="49" y="382" font-size="20" fill="#f4f6fb" font-weight="400" text-anchor="start">Regression test passed. Two retries, still just one order.</text>
+</g>
+</g>
+<path d="M0 454H732" stroke="#3f4652" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18" y="465" width="224" height="3" rx="1" fill="#3f4652" stroke="none"/>
+<text x="130" y="493" font-size="16" fill="#b6bfcd" font-weight="500" text-anchor="middle">Track progress</text>
+<g class="motion step0">
+<rect x="18" y="464" width="224" height="41" rx="0" fill="#171a20" stroke="none"/>
+<rect x="18" y="465" width="224" height="3" rx="1" fill="#74e4be" stroke="none"/>
+<text x="130" y="493" font-size="16" fill="#74e4be" font-weight="600" text-anchor="middle">Track progress</text>
+</g>
+<rect x="254" y="465" width="224" height="3" rx="1" fill="#3f4652" stroke="none"/>
+<text x="366" y="493" font-size="16" fill="#b6bfcd" font-weight="500" text-anchor="middle">Choose an answer</text>
+<g class="motion step1">
+<rect x="254" y="464" width="224" height="41" rx="0" fill="#171a20" stroke="none"/>
+<rect x="254" y="465" width="224" height="3" rx="1" fill="#74e4be" stroke="none"/>
+<text x="366" y="493" font-size="16" fill="#74e4be" font-weight="600" text-anchor="middle">Choose an answer</text>
+</g>
+<rect x="490" y="465" width="224" height="3" rx="1" fill="#3f4652" stroke="none"/>
+<text x="602" y="493" font-size="16" fill="#b6bfcd" font-weight="500" text-anchor="middle">Get confirmation</text>
+<g class="motion step2">
+<rect x="490" y="464" width="224" height="41" rx="0" fill="#171a20" stroke="none"/>
+<rect x="490" y="465" width="224" height="3" rx="1" fill="#74e4be" stroke="none"/>
+<text x="602" y="493" font-size="16" fill="#74e4be" font-weight="600" text-anchor="middle">Get confirmation</text>
+</g>
+</svg>
