@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="364" height="268" viewBox="0 0 424 312" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <title>事项卡片示意图。在事项 42 中选择返回已有订单，提交并核对回执。</title>
+  <rect width="424" height="312" rx="19" fill="#EDF3FC"/>
+  <g transform="translate(-414 0)">
+    <rect x="429" y="16" width="395" height="280" rx="15" fill="#FFFFFF" stroke="#D3E1F2"/>
+    <path transform="translate(450 35)" d="M4 6L6 8L10 3 M13 6H21 M4 15L6 17L10 12 M13 15H21" stroke="#2159CC" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="484" y="54" font-size="21" font-weight="700" fill="#132943">事项 #42</text>
+    <rect x="707" y="31" width="96" height="32" rx="8" fill="#E9F1FF" stroke="none"/>
+    <text x="755" y="53" font-size="18" font-weight="600" fill="#2159CC" text-anchor="middle">/needs</text>
+    <path d="M450 73H803" stroke="#DDE6F1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="450" y="109" font-size="21" font-weight="600" fill="#132943">重复请求应该怎么处理？</text>
+    <rect x="450" y="127" width="352" height="45" rx="8" fill="#FFFFFF" stroke="#97B1D6"/>
+    <text x="464" y="156" font-size="19" font-weight="400" fill="#132943">返回已有订单</text>
+    <path d="M771 147l6 6l6 -6" stroke="#506883" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="450" y="186" width="163" height="44" rx="8" fill="#2159CC" stroke="none"/>
+    <text x="531" y="214" font-size="18" font-weight="600" fill="#FFFFFF" text-anchor="middle">提交到原事项</text>
+    <path d="M453 260l5 5l10 -12" stroke="#007B69" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="479" y="266" font-size="18" font-weight="600" fill="#007B69">已提交 · 需配对客户端</text>
+  </g>
+</svg>

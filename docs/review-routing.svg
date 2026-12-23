@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="364" height="268" viewBox="0 0 424 312" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <title>Review handoff. An active dispatch waits for the developer chat to be idle. Once the dispatch ends, the coordinating bot’s Home Chat gets the reminder.</title>
+  <rect width="424" height="312" rx="19" fill="#EDF3FC"/>
+  <g transform="translate(-415 0)">
+    <path d="M429 156V94Q429 84 439 84H445 M429 156V218Q429 228 439 228H445 M439 79l6 5l-6 5 M439 223l6 5l-6 5" stroke="#507DBF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="429" cy="156" r="6" fill="#2159CC"/>
+    <rect x="450" y="16" width="374" height="136" rx="15" fill="#122947" stroke="none"/>
+    <path transform="translate(470 35)" d="M7 6L1 12L7 18 M17 6L23 12L17 18 M14 3L10 21" stroke="#77E4CA" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="506" y="54" font-size="18" font-weight="600" fill="#77E4CA">Dispatch still active</text>
+    <text x="470" y="93" font-size="24" font-weight="700" fill="#FFFFFF">Original developer chat</text>
+    <text x="470" y="126" font-size="18" font-weight="400" fill="#C5D7EF">Waits for the chat to be idle.</text>
+    <rect x="450" y="160" width="374" height="136" rx="15" fill="#122947" stroke="none"/>
+    <path transform="translate(470 179)" d="M2 11L12 2L22 11 M5 9V21H10V14H14V21H19V9" stroke="#77E4CA" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="506" y="198" font-size="18" font-weight="600" fill="#77E4CA">Dispatch ended</text>
+    <text x="470" y="237" font-size="24" font-weight="700" fill="#FFFFFF">Coordinator’s Home Chat</text>
+    <text x="470" y="270" font-size="18" font-weight="400" fill="#C5D7EF">The bot that assigned the work.</text>
+  </g>
+</svg>

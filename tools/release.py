@@ -76,7 +76,7 @@ def package(opts, arch):
         for name in ("CHANGELOG.md", "CHANGELOG.zh-CN.md"):
             shutil.copyfile(ROOT / name, app / name)
         (app / "docs").mkdir()
-        for pattern in ("*.md", "orca-feishu-review@.*"):
+        for pattern in ("*.md", "*.svg", "orca-feishu-review@.*"):
             for doc in (ROOT / "docs").glob(pattern):
                 shutil.copyfile(doc, app / "docs" / doc.name)
         (app / "VERSION").write_text(opts.version + "\n")

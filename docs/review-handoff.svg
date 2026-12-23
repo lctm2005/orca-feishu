@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="364" height="268" viewBox="0 0 424 312" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <title>Example review thread. A fix is submitted on Monday. A reviewer asks about concurrent retries on Tuesday.</title>
+  <rect width="424" height="312" rx="19" fill="#EDF3FC"/>
+  <g transform="translate(0 0)">
+    <rect x="16" y="16" width="392" height="280" rx="15" fill="#FFFFFF" stroke="#D3E1F2"/>
+    <path transform="translate(36 35)" d="M3 5H21 M3 5V15Q3 19 7 19H11 M9 12H21 M16 19H21" stroke="#2159CC" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="70" y="54" font-size="21" font-weight="700" fill="#132943">Feishu review thread</text>
+    <path d="M36 73H388" stroke="#DDE6F1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 102V187" stroke="#C0D5F8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="50" cy="102" r="6" fill="#2159CC"/>
+    <text x="72" y="108" font-size="17" font-weight="600" fill="#2159CC">Mon  ·  Sent for review</text>
+    <text x="72" y="140" font-size="20" font-weight="600" fill="#132943">Fix duplicate orders on retry</text>
+    <circle cx="50" cy="187" r="6" fill="#007B69"/>
+    <text x="72" y="193" font-size="17" font-weight="600" fill="#007B69">Tue  ·  New reply</text>
+    <text x="72" y="225" font-size="20" font-weight="400" fill="#132943">“What if two retries arrive</text>
+    <text x="72" y="252" font-size="20" font-weight="400" fill="#132943">at the same time?”</text>
+  </g>
+</svg>

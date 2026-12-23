@@ -31,6 +31,12 @@ def main():
             shutil.copy2(ROOT / name, folder / name)
         for name in ["README.md", "README.zh-CN.md"]:
             text = (ROOT / name).read_text()
+            # npm needs the image itself, not GitHub's file viewer.
+            text = re.sub(
+                r"(!\[[^\]]*\]\()(docs/[^)]+\.svg)\)",
+                r"\1https://raw.githubusercontent.com/lctm2005/orca-feishu/main/\2)",
+                text,
+            )
             text = re.sub(
                 r"\]\((?!https?://|#)([^)]+)\)",
                 r"](https://github.com/lctm2005/orca-feishu/blob/main/\1)",
