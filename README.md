@@ -5,23 +5,47 @@
 [![Tests](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml/badge.svg)](https://github.com/lctm2005/orca-feishu/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Keep working with your Orca Bots from Feishu.** Each bot gets its own private chat. Follow a task from your phone, answer a question that’s holding it up, or let Orca Feishu route late review feedback to the right session.
+**Start a task in Orca Desktop and pick it up in Feishu on your phone.** Each Orca Bot has its own Feishu bot. Ask a follow-up, check progress or answer a question, then return to the same task on your computer.
 
-[Quick start](#quick-start) · [Deployment](#deployment) · [Commands](#commands) · [Optional features](#optional-features) · [Troubleshooting](docs/architecture.md#diagnostics) · [Changelog](CHANGELOG.md)
+[Quick start](#quick-start) · [Mobile demo](#pick-up-where-you-left-off) · [Review handoff](#review-thread-handoff) · [Deployment](#deployment) · [Commands](#commands)
+
+![Orca Desktop and Feishu on a phone show the same item, #42. Start the investigation on the laptop and submit your answer on the phone.](docs/desktop-mobile.svg)
+
+Ask `Orders` why one payment created two orders. Send `/connect` to **Order Desk**, its paired Feishu bot, to get the reply on your phone. Choose “Reuse existing order” on your phone and submit. Back at your desk, the answer is on **item #42**.
+
+## Quick start
+
+Open the bot’s Home Chat in Orca. On the **Linux host running Orca**, use the same OS account to run the installer. You can use a Mac as your desktop client. The installer supports Linux x86-64 and ARM64 only.
+
+```sh
+npx orca-feishu@latest
+```
+
+You need Node.js 18+ with npx, Python 3.11+, tar and sha256sum. Enter `y` if npm prompts you. The package includes the [cc-connect](https://github.com/chenhg5/cc-connect) components. No sudo or compilation required.
+
+1. **Pick a bot.** In the Chinese setup wizard, choose your bot by number. The wizard finds its Home Chat.
+2. **Pair it with Feishu.** Choose **扫码新建专用机器人**. Check your Feishu organization and scan the QR code. Open the bot named in the terminal and send `/panel` in a DM. If the wizard gives you a one-time command, send that instead. Keep it private.
+3. **Start and verify.** Choose whether to enable native controls. When the panel appears, send `/connect`. Look for **已连接** and the name of your bot. New Home Chat replies will appear in this DM.
+
+> [!IMPORTANT]
+> **Start with `/panel` to browse safely.** Ordinary messages can start work with the bot’s permissions. While sync is on, your DM can include replies to tasks started elsewhere. [See what the service reads and stores](SECURITY.md).
+
+[Other installation methods](#installation-and-maintenance) · [Upgrade](#upgrade-an-existing-installation) · [Troubleshooting](docs/architecture.md#diagnostics)
 
 ## Pick up where you left off
 
-You ask the `Orders` bot on your desktop why one payment created two orders. Then you head out.
-
-During setup, you paired `Orders` with **Order Desk** in Feishu. Send `/connect` to Order Desk and new replies from the bot’s Home Chat will reach your phone. When the bot finds the cause, reply “Add a regression test first.” The investigation continues in the same session, with the logs and earlier decisions still in context.
+Open the DM for the bot you want. The **1:1 pairing** happens during setup. Sending `/connect` turns on sync without creating a session or switching bots.
 
 ![Feishu DM demo. Send /connect, expand progress, compare options, submit an answer to item 42 and see the receipt.](docs/demo.svg)
 
-*This 18-second demo uses sample data and English captions. The setup wizard and Feishu controls are in Chinese.*
+*18-second demo with sample data and English captions. The wizard and Feishu controls are in Chinese.*
 
-- **Check progress.** Send `/panel` to browse items without starting a task. With [live controls](docs/runtime.md), tap the count on a progress card to see open items, active subtasks and elapsed time.
-- **Answer a question.** Send `/needs` to see what’s waiting on you. Compare the options, choose an answer and check the receipt. You can preview answers before [pairing the client](docs/native-answers.md).
-- **Stop a subtask.** With live controls enabled, tap the stop button next to the task you want to end. Other tasks can keep running.
+| What you need | What to do in Feishu |
+| --- | --- |
+| Confirm the cause of the duplicate order | Reply “Add a regression test first.” The bot continues in the same Home Chat with the earlier logs and discussion. |
+| See which subtask is still running | Tap the count on the progress card to see items, elapsed time and progress notes. With [live controls](docs/runtime.md), you can also stop an eligible subtask. |
+| Answer a blocking question | Send `/needs`, open the item and compare the options. A star marks the recommendation. Nothing is preselected. [Pair the client](docs/native-answers.md) to submit and check the receipt. |
+| Follow a second project | Run `orca-feishu setup` on the host to pair another bot. Each bot gets a separate DM. |
 
 ## Review thread handoff
 
@@ -40,36 +64,60 @@ This applies to review registration only. The developer chat must run on the sam
 
 ## Deployment
 
-**Install Orca Feishu on the Linux host running Orca.** The host makes an outbound connection to Feishu. You don’t need a public inbound port or a relay. As long as the host stays online, you can use Feishu from your phone or computer.
+**Only the Orca host needs to stay online.** Orca Desktop connects directly to Orca. Your phone reaches the same bot through Feishu. Orca Feishu runs alongside Orca and connects out to Feishu, so you don’t need a public inbound port.
 
-![A Linux host runs Orca and Orca Feishu together. The gateway exchanges private messages over WebSocket. An optional job reads registered review threads through lark-cli.](docs/deployment.svg)
+![Orca Desktop connects directly to Orca. The Feishu gateway uses cc-connect to reach the same Home Chat. Review handoff reads threads separately with lark-cli.](docs/deployment.svg)
 
-The installer uses the bundled [cc-connect](https://github.com/chenhg5/cc-connect) CLI for QR setup. At runtime, the [gateway](docs/cc-gateway.md) uses its Feishu adapter for messages and cards.
+The bundled [cc-connect](https://github.com/chenhg5/cc-connect) CLI creates the bot by QR code. The [gateway](docs/cc-gateway.md) uses its Feishu adapter to exchange messages and cards. Orca Feishu verifies the pairing and routes each action. Orca owns the session and runs the tasks. Optional review handoff uses `lark-cli` to check registered threads separately.
 
-Review handoff is off by default and checks threads independently when enabled. Sending `/detach` in a DM leaves review reminders running. [Explore the data flow](docs/architecture.md)
+### Where a message goes
 
-## Quick start
+“Add a test first” goes to the bot’s Home Chat. A choice on a card stays in the form until you explicitly submit it to the original item.
 
-> [!IMPORTANT]
-> **Ordinary messages can start work with the bot’s permissions.** Use `/panel` to explore without starting a turn. While connected, your DM can receive any new visible reply in the Home Chat, including replies to tasks started elsewhere. Review [what the service reads and stores](SECURITY.md) before connecting.
+![The panel updates a card, a follow-up continues Home Chat, and a confirmed answer goes to the original item.](docs/message-flow.svg)
 
-Run the command below **on the Linux host running Orca**, using the same OS account. Open the bot’s Home Chat in Orca first.
+### What stays running
 
-- **Host** — Linux x86-64 or ARM64, Node.js 18+ with npx, Python 3.11+, tar and sha256sum.
-- **Mac users** — You can use Feishu on macOS. If Orca itself runs on your Mac, the Linux installer won’t work there.
+| Action | What happens |
+| --- | --- |
+| Close Orca Desktop | Your phone keeps receiving replies while the Linux host runs Orca and the gateway. If your laptop is the host, putting it to sleep interrupts sync. |
+| Send `/detach` | DM sync pauses. Tasks, device permissions and the review timer stay active. Resuming sync skips replies from the pause. |
+| Restart Orca Feishu | The pairing stays in place. Sync resumes from the last delivered reply if the journal is intact. If it resets or rolls back, sync pauses until you check the session. |
 
-```sh
-npx orca-feishu@latest
-```
+[Components and data flow](docs/architecture.md) · [Configuration and logs](docs/architecture.md#configuration-and-logs) · [Source map](docs/architecture.md#source-map)
 
-If npm asks to install the package, enter `y`. The installer verifies the archive for your CPU and opens a Chinese setup wizard. Both Linux builds are included. You won’t need sudo, a compiler or a separate GitHub download.
+## Commands
 
-1. **Choose an Orca Bot** by number. The wizard finds its Home Chat.
-2. **Create its Feishu bot.** Choose **扫码新建专用机器人** and scan the QR code with the Feishu account you’ll use. Check the organization before scanning.
-3. **Confirm the private chat.** Open the bot named in your terminal. Send the one-time command if the wizard shows one. Otherwise send `/panel`. Keep the command private.
-4. **Start following the bot.** Decide whether to enable live controls. The wizard saves the pairing and starts the service. Once the panel appears, send `/connect`.
+Type `/` in a DM to open the menu. Your first ordinary message also starts sync. After pausing, reconnect and resend anything you want the bot to receive. The last four commands require [live controls](docs/runtime.md).
 
-If the command isn’t on your PATH, use `~/.local/bin/orca-feishu`. The wizard uses a systemd user service when available. In foreground mode, leave the terminal open.
+| DM command | Result |
+| --- | --- |
+| `/panel` | Open the panel without starting work or changing sync. |
+| `/help` | Show command help. |
+| `/needs` | List items awaiting your input. |
+| `/active` | List active items. |
+| `/closed 2` | Show page 2 of closed items. Omit the number for page 1. |
+| `/item 42` | Open item 42. Answers are previews until you pair a client. |
+| `/plans` | Check automations and their run history. |
+| `/ideas` | Browse suggestions from Orca. |
+| `/connect` | Start or resume sync for the paired Home Chat without changing the binding. |
+| `/detach` | Pause DM sync. Running tasks continue. |
+| `/status` | Show a summary. Live controls add task details and pending approvals. |
+| `/stop` | Choose the current run or a subtask to stop. |
+| `/queue` | View queued messages. |
+| `/cancel` | Withdraw a queued message if Orca allows it. |
+| `/steer Add tests first` | Add instructions to the current run while sync is on. |
+
+<details>
+<summary>Missing commands in the menu?</summary>
+
+When you first pair a bot, Orca Feishu adds any missing menu entries and keeps existing names and descriptions. Menu registration requires `application:app_slash_command:read` and `application:app_slash_command:write`. You can still type full commands without these permissions.
+
+</details>
+
+## Installation and maintenance
+
+Use `~/.local/bin/orca-feishu` if the command is outside your PATH. The wizard uses a systemd user service when available. In foreground mode, leave the terminal open.
 
 <details>
 <summary>No npx? Install with curl</summary>
@@ -121,37 +169,6 @@ For a wizard-managed service, run `orca-feishu restart` and select the bot to sw
 
 For a source checkout, see [manual installation](docs/manual.md). Run only one receiver per Feishu app.
 
-## Commands
-
-Type `/` in a DM to open the menu. The last four commands require [live controls](docs/runtime.md).
-
-| DM command | Result |
-| --- | --- |
-| `/panel` | Open the panel without starting work or changing sync. |
-| `/help` | Show command help. |
-| `/needs` | List items awaiting your input. |
-| `/active` | List active items. |
-| `/closed 2` | Show page 2 of closed items. Omit the number for page 1. |
-| `/item 42` | Open item 42. Answers are previews until you pair a client. |
-| `/plans` | Check automations and their run history. |
-| `/ideas` | Browse suggestions from Orca. |
-| `/connect` | Start or resume sync for the paired Home Chat without changing the binding. |
-| `/detach` | Pause DM sync. Running tasks continue. |
-| `/status` | Show a summary. Live controls add task details and pending approvals. |
-| `/stop` | Choose the current run or a subtask to stop. |
-| `/queue` | View queued messages. |
-| `/cancel` | Withdraw a queued message if Orca allows it. |
-| `/steer Add tests first` | Add instructions to the current run while sync is on. |
-
-<details>
-<summary>Missing commands in the menu?</summary>
-
-When you first pair a bot, Orca Feishu adds any missing menu entries and keeps existing names and descriptions. Menu registration requires `application:app_slash_command:read` and `application:app_slash_command:write`. You can still type full commands without these permissions.
-
-</details>
-
-Your first ordinary message also starts sync and goes to Home Chat. After `/detach`, ordinary messages stay in Feishu. Send `/connect` and then resend anything you want the bot to receive. Sync resumes with new replies only. **Pausing sync leaves running tasks and permissions unchanged.**
-
 ## Optional features
 
 The release includes the native client. Native answers, approvals and images require Node.js 22.16+ and local Orca workspace access. Start in basic mode or run `orca-feishu controls` later. Group routing is off by default.
@@ -163,10 +180,8 @@ The release includes the native client. Native answers, approvals and images req
 
 ## Project
 
-Each instance binds one Feishu app to one owner, one Orca Bot and one Home Chat.
-
-The installer includes the [cc-connect](https://github.com/chenhg5/cc-connect) components it needs. Thanks to chenhg5 and the cc-connect community for the Feishu adapter and QR setup tools.
+Thanks to chenhg5 and the [cc-connect](https://github.com/chenhg5/cc-connect) community for the adapter and QR setup tools.
 
 Orca Feishu is an experimental, independent community project unaffiliated with Orca or Feishu.
 
-[Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

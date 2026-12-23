@@ -1,33 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="732" height="488" viewBox="0 0 660 440" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
-  <title>Feishu on your devices, Orca Feishu and Orca on one Linux host</title>
-  <rect x="0" y="0" width="660" height="440" rx="18" fill="#EDF3FC" stroke="none"/>
-  <text x="330" y="35" font-size="23" font-weight="700" fill="#132943" text-anchor="middle">Feishu on your phone or computer</text>
-  <rect x="20" y="52" width="300" height="58" rx="12" fill="#FFFFFF" stroke="#D3E1F2"/>
-  <path transform="translate(46 68)" d="M5 3H19Q22 3 22 6V15Q22 18 19 18H11L5 22V18Q2 18 2 15V6Q2 3 5 3Z M7 9H17 M7 13H13" stroke="#2159CC" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="182" y="89" font-size="22" font-weight="700" fill="#2159CC" text-anchor="middle">Order Desk bot</text>
-  <rect x="340" y="52" width="300" height="58" rx="12" fill="#FFFFFF" stroke="#D3E1F2"/>
-  <path transform="translate(366 68)" d="M3 5H21 M3 5V15Q3 19 7 19H11 M9 12H21 M16 19H21" stroke="#007B69" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="502" y="89" font-size="22" font-weight="700" fill="#007B69" text-anchor="middle">Review thread</text>
-  <rect x="10" y="188" width="640" height="242" rx="15" fill="#122947" stroke="none"/>
-  <path d="M170 112v74 M164 119l6 -7l6 7" stroke="#2159CC" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M164 179l6 7l6 -7" stroke="#2159CC" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="47" y="129" width="246" height="39" rx="0" fill="#EDF3FC" stroke="none"/>
-  <text x="170" y="156" font-size="20" font-weight="600" fill="#2159CC" text-anchor="middle">WebSocket</text>
-  <path d="M490 112v74 M484 119l6 -7l6 7" stroke="#007B69" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="367" y="129" width="246" height="39" rx="0" fill="#EDF3FC" stroke="none"/>
-  <text x="490" y="156" font-size="20" font-weight="600" fill="#007B69" text-anchor="middle">lark-cli · read only</text>
-  <rect x="20" y="204" width="300" height="76" rx="11" fill="#FFFFFF" stroke="none"/>
-  <text x="170" y="235" font-size="21" font-weight="700" fill="#2159CC" text-anchor="middle">Feishu gateway</text>
-  <text x="170" y="262" font-size="19" font-weight="400" fill="#506883" text-anchor="middle">cc-connect Feishu adapter</text>
-  <rect x="340" y="204" width="300" height="76" rx="11" fill="#FFFFFF" stroke="none"/>
-  <text x="490" y="235" font-size="21" font-weight="700" fill="#007B69" text-anchor="middle">Review job · optional</text>
-  <text x="490" y="262" font-size="19" font-weight="400" fill="#506883" text-anchor="middle">Checks for new replies</text>
-  <path d="M60 284v42 M54 290l6 -6l6 6 M54 320l6 6l6 -6" stroke="#C5D7EF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M380 284v42 M374 320l6 6l6 -6" stroke="#77E4CA" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="181" y="312" font-size="19" font-weight="600" fill="#C5D7EF" text-anchor="middle">1:1 Home Chat sync</text>
-  <text x="501" y="312" font-size="19" font-weight="600" fill="#77E4CA" text-anchor="middle">Review reminders</text>
-  <rect x="20" y="330" width="620" height="48" rx="9" fill="#244565" stroke="none"/>
-  <text x="330" y="361" font-size="21" font-weight="700" fill="#FFFFFF" text-anchor="middle">Orca Bot · Orders – Home Chat and developer chats</text>
-  <circle cx="36" cy="405" r="6" fill="#77E4CA"/>
-  <text x="54" y="412" font-size="21" font-weight="700" fill="#FFFFFF">Linux host  ·  Orca Feishu + Orca</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="495" viewBox="0 0 820 495" role="img" aria-labelledby="title desc" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="title">Deployment and message flow</title><desc id="desc">Orca Desktop opens Home Chat directly. A phone reaches the same chat via Feishu and the gateway. Optional review checks use lark-cli.</desc>
+<defs>
+ <filter id="lift" x="-25%" y="-25%" width="150%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#243853" flood-opacity=".12"/></filter>
+ <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dcdad3"/></pattern>
+ <linearGradient id="case" x2="0" y2="1"><stop stop-color="#3a4556"/><stop offset="1" stop-color="#111923"/></linearGradient>
+ <linearGradient id="base" x2="0" y2="1"><stop stop-color="#c6cdd3"/><stop offset="1" stop-color="#7d8997"/></linearGradient>
+ <style>.pulse{stroke-dasharray:6 44;animation:send 2.4s linear infinite}@keyframes send{to{stroke-dashoffset:-50}}@media(prefers-reduced-motion:reduce){.pulse{display:none}}</style>
+</defs>
+<rect x="0" y="0" width="820" height="495" rx="20" fill="#f5f3ed" stroke="none" />
+<rect x="0" y="0" width="820" height="495" rx="20" fill="url(#dots)" stroke="none" />
+<rect x="274" y="21" width="526" height="451" rx="16" fill="#fffefa" stroke="#aeb6c0" stroke-dasharray="6 5" stroke-width="1.5"/>
+<rect x="295" y="39" width="24" height="8" rx="2" fill="none" stroke="#007b69" />
+<circle cx="300" cy="43" r="1.5" fill="#007b69"/>
+<rect x="295" y="50" width="24" height="8" rx="2" fill="none" stroke="#007b69" />
+<circle cx="300" cy="54" r="1.5" fill="#007b69"/>
+<text x="330" y="56" font-size="21" fill="#162639" font-weight="700" text-anchor="start">Linux host running Orca</text>
+<rect x="18" y="51" width="190" height="110" rx="12" fill="#ffffff" stroke="#d9d8d1" filter="url(#lift)"/>
+<rect x="94" y="65" width="38" height="22" rx="4" fill="#152338" stroke="none" />
+<rect x="97" y="68" width="32" height="16" rx="2" fill="#405880" stroke="none" />
+<path d="M89 90h48" stroke="#162639" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="113" y="117" font-size="20" fill="#162639" font-weight="700" text-anchor="middle">Orca Desktop</text>
+<text x="113" y="144" font-size="16" fill="#47586b" font-weight="400" text-anchor="middle">Start and track tasks</text>
+<rect x="18" y="192" width="190" height="110" rx="12" fill="#ffffff" stroke="#d9d8d1" filter="url(#lift)"/>
+<rect x="104" y="201" width="18" height="30" rx="4" fill="#152338" stroke="none" />
+<rect x="106" y="204" width="14" height="22" rx="2" fill="#dbe7ff" stroke="none" />
+<rect x="109" y="208" width="9" height="5" rx="1" fill="#275cc7" stroke="none" />
+<rect x="108" y="215" width="7" height="4" rx="1" fill="#6686bd" stroke="none" />
+<text x="113" y="258" font-size="20" fill="#162639" font-weight="700" text-anchor="middle">Feishu on mobile</text>
+<text x="113" y="285" font-size="16" fill="#47586b" font-weight="400" text-anchor="middle">DM Order Desk</text>
+<rect x="18" y="343" width="190" height="110" rx="12" fill="#ffffff" stroke="#d9d8d1" filter="url(#lift)"/>
+<path d="M96 361h33m-33 0v16q0 4 6 4h26m-22 -10h21" stroke="#007b69" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="113" y="409" font-size="20" fill="#162639" font-weight="700" text-anchor="middle">Review thread</text>
+<text x="113" y="436" font-size="16" fill="#47586b" font-weight="400" text-anchor="middle">A new reply arrives</text>
+<rect x="296" y="78" width="460" height="83" rx="11" fill="#152338" stroke="none" />
+<g transform="translate(310 90)">
+<rect x="0" y="0" width="30" height="30" rx="9" fill="#3066d7" stroke="none" />
+<path d="M4 16Q10 11 14 13L17 6 21 13Q24 14 27 10Q27 22 14 23Q6 23 4 16" fill="white"/>
+<circle cx="10" cy="16" r="1.3" fill="#152338"/>
+</g>
+<text x="352" y="112" font-size="22" fill="#ffffff" font-weight="700" text-anchor="start">Orders</text>
+<text x="311" y="143" font-size="17" fill="#d6e7fe" font-weight="400" text-anchor="start">Home Chat, developer chats and items</text>
+<path d="M209 116H295" stroke="#275cc7" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M209 116H295" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M213 116l8 -7m-8 7l8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M291 116l-8 -7m8 7l-8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="251" y="104" font-size="15" fill="#275cc7" font-weight="700" text-anchor="middle">Direct</text>
+<rect x="296" y="223" width="229" height="91" rx="10" fill="#e4efff" stroke="#a2c0e9" />
+<text x="410" y="253" font-size="19" fill="#275cc7" font-weight="700" text-anchor="middle">Feishu gateway</text>
+<text x="410" y="279" font-size="17" fill="#162639" font-weight="600" text-anchor="middle">cc-connect</text>
+<text x="410" y="300" font-size="16" fill="#47586b" font-weight="400" text-anchor="middle">WebSocket + cards</text>
+<rect x="565" y="223" width="191" height="91" rx="10" fill="#e4efff" stroke="#a2c0e9" />
+<text x="660" y="253" font-size="19" fill="#275cc7" font-weight="700" text-anchor="middle">Orca Feishu</text>
+<text x="660" y="279" font-size="16" fill="#162639" font-weight="400" text-anchor="middle">Verify the pairing</text>
+<text x="660" y="300" font-size="16" fill="#47586b" font-weight="400" text-anchor="middle">Route each action</text>
+<path d="M209 267H295" stroke="#275cc7" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M209 267H295" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M213 267l8 -7m-8 7l8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M291 267l-8 -7m8 7l-8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M526 267H564" stroke="#275cc7" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M526 267H564" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M529 267l8 -7m-8 7l8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M561 267l-8 -7m8 7l-8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M656 222V162" stroke="#275cc7" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M656 222V162" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M656 165l-7 8m7 -8l7 8" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="703" y="198" font-size="16" fill="#275cc7" font-weight="600" text-anchor="middle">Text</text>
+<path d="M585 161V221" stroke="#007b69" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M585 161V221" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M585 218l-7 -8m7 8l7 -8" stroke="#007b69" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="568" y="198" font-size="16" fill="#007b69" font-weight="600" text-anchor="end">Replies</text>
+<rect x="296" y="361" width="460" height="92" rx="10" fill="#e4f4ec" stroke="#a7d4c7" />
+<text x="311" y="390" font-size="19" fill="#007b69" font-weight="700" text-anchor="start">Review handoff · optional</text>
+<text x="311" y="418" font-size="17" fill="#162639" font-weight="400" text-anchor="start">lark-cli reads registered threads</text>
+<text x="311" y="440" font-size="16" fill="#47586b" font-weight="400" text-anchor="start">Notify the developer or the assigning bot</text>
+<path d="M295 406H209" stroke="#007b69" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M295 406H209" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M212 406l8 -7m-8 7l8 7" stroke="#007b69" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="244" y="394" font-size="15" fill="#007b69" font-weight="600" text-anchor="middle">Read</text>
+<path d="M757 408H770Q780 408 780 398V127Q780 117 770 117H758" stroke="#007b69" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5"/>
+<path d="M759 117l8 -7m-8 7l8 7" stroke="#007b69" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="250" y="256" font-size="15" fill="#275cc7" font-weight="600" text-anchor="middle">DM</text>
 </svg>

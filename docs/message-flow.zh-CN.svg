@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="448" viewBox="0 0 820 448" role="img" aria-labelledby="title desc" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<title id="title">同一私聊，三种操作</title><desc id="desc">浏览面板只查询；普通消息进入主会话；本人确认的答案写入原事项。</desc>
+<defs>
+ <filter id="lift" x="-25%" y="-25%" width="150%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#243853" flood-opacity=".12"/></filter>
+ <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dcdad3"/></pattern>
+ <linearGradient id="case" x2="0" y2="1"><stop stop-color="#3a4556"/><stop offset="1" stop-color="#111923"/></linearGradient>
+ <linearGradient id="base" x2="0" y2="1"><stop stop-color="#c6cdd3"/><stop offset="1" stop-color="#7d8997"/></linearGradient>
+ <style>.pulse{stroke-dasharray:6 44;animation:send 2.4s linear infinite}@keyframes send{to{stroke-dashoffset:-50}}@media(prefers-reduced-motion:reduce){.pulse{display:none}}</style>
+</defs>
+<rect x="0" y="0" width="820" height="448" rx="20" fill="#f5f3ed" stroke="none" />
+<rect x="0" y="0" width="820" height="448" rx="20" fill="url(#dots)" stroke="none" />
+<text x="25" y="41" font-size="20" fill="#162639" font-weight="700" text-anchor="start">你在飞书里的操作</text>
+<text x="310" y="41" font-size="20" fill="#162639" font-weight="700" text-anchor="start">Orca Feishu 如何处理</text>
+<text x="604" y="41" font-size="20" fill="#162639" font-weight="700" text-anchor="start">结果</text>
+<rect x="18" y="63" width="231" height="106" rx="12" fill="#ffffff" stroke="#d9d8d1" filter="url(#lift)"/>
+<circle cx="44" cy="95" r="13" fill="#007b69"/>
+<text x="44" y="101" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="67" y="102" font-size="20" fill="#162639" font-weight="700" text-anchor="start">查看进度</text>
+<text x="36" y="142" font-size="19" fill="#007b69" font-weight="600" text-anchor="start">/panel</text>
+<rect x="300" y="63" width="220" height="106" rx="12" fill="#ddf4e9" stroke="none" />
+<text x="410" y="105" font-size="20" fill="#007b69" font-weight="700" text-anchor="middle">查询事项</text>
+<text x="410" y="139" font-size="17" fill="#162639" font-weight="400" text-anchor="middle">更新面板卡片</text>
+<rect x="571" y="63" width="231" height="106" rx="12" fill="#152338" stroke="none" />
+<text x="686" y="105" font-size="20" fill="#ffffff" font-weight="700" text-anchor="middle">飞书私聊</text>
+<text x="686" y="139" font-size="18" fill="#ccddf4" font-weight="400" text-anchor="middle">不启动任务</text>
+<path d="M249 116h49" stroke="#007b69" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M249 116h49" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M296 116l-8 -7m8 7l-8 7" stroke="#007b69" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520 116h49" stroke="#007b69" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520 116h49" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M567 116l-8 -7m8 7l-8 7" stroke="#007b69" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="18" y="188" width="231" height="106" rx="12" fill="#ffffff" stroke="#d9d8d1" filter="url(#lift)"/>
+<circle cx="44" cy="220" r="13" fill="#275cc7"/>
+<text x="44" y="226" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="67" y="227" font-size="20" fill="#162639" font-weight="700" text-anchor="start">补充要求</text>
+<text x="36" y="267" font-size="19" fill="#275cc7" font-weight="600" text-anchor="start">“先补一条测试”</text>
+<rect x="300" y="188" width="220" height="106" rx="12" fill="#e0ecff" stroke="none" />
+<text x="410" y="230" font-size="20" fill="#275cc7" font-weight="700" text-anchor="middle">核对私聊绑定</text>
+<text x="410" y="264" font-size="17" fill="#162639" font-weight="400" text-anchor="middle">发送消息正文</text>
+<rect x="571" y="188" width="231" height="106" rx="12" fill="#152338" stroke="none" />
+<text x="686" y="230" font-size="20" fill="#ffffff" font-weight="700" text-anchor="middle">Orders 主会话</text>
+<text x="686" y="264" font-size="18" fill="#ccddf4" font-weight="400" text-anchor="middle">沿用原上下文</text>
+<path d="M249 241h49" stroke="#275cc7" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M249 241h49" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M296 241l-8 -7m8 7l-8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520 241h49" stroke="#275cc7" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520 241h49" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M567 241l-8 -7m8 7l-8 7" stroke="#275cc7" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="18" y="313" width="231" height="106" rx="12" fill="#ffffff" stroke="#d9d8d1" filter="url(#lift)"/>
+<circle cx="44" cy="345" r="13" fill="#b44620"/>
+<text x="44" y="351" font-size="16" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="67" y="352" font-size="20" fill="#162639" font-weight="700" text-anchor="start">提交答案</text>
+<text x="36" y="392" font-size="19" fill="#b44620" font-weight="600" text-anchor="start">“返回已有订单”</text>
+<rect x="300" y="313" width="220" height="106" rx="12" fill="#ffe9d9" stroke="none" />
+<text x="410" y="355" font-size="20" fill="#b44620" font-weight="700" text-anchor="middle">配对客户端校验</text>
+<text x="410" y="389" font-size="17" fill="#162639" font-weight="400" text-anchor="middle">检查原题和版本</text>
+<rect x="571" y="313" width="231" height="106" rx="12" fill="#152338" stroke="none" />
+<text x="686" y="355" font-size="20" fill="#ffffff" font-weight="700" text-anchor="middle">原事项 #42</text>
+<text x="686" y="389" font-size="18" fill="#ccddf4" font-weight="400" text-anchor="middle">返回提交回执</text>
+<path d="M249 366h49" stroke="#b44620" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M249 366h49" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M296 366l-8 -7m8 7l-8 7" stroke="#b44620" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520 366h49" stroke="#b44620" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M520 366h49" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" class="pulse"/>
+<path d="M567 366l-8 -7m8 7l-8 7" stroke="#b44620" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

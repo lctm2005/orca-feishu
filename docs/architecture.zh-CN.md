@@ -4,11 +4,30 @@
 
 每个实例将一个飞书机器人与一个 Orca Bot 1:1 绑定，私聊仅对绑定用户开放。`/connect` 和 `/detach` 只切换同步状态，不会改绑。服务常驻 Orca 主机，桌面客户端离线时仍可投递消息。遇到安装或运行问题，可直接查看[故障排查](#故障排查)。
 
-![飞书私聊通过长连接与 Orca 双向同步。可选的评审接力通过 lark-cli 读取已登记的话题。两项服务与 Orca 在同一台 Linux 主机上。](deployment.zh-CN.svg)
+![桌面版直连 Orca。手机经飞书和 cc-connect 网关连接同一主会话。评审接力通过 lark-cli 单独读取话题。](deployment.zh-CN.svg)
 
-## 独立服务架构
+## 谁负责哪一步
+
+| 组件 | 在哪里运行 | 职责 |
+| --- | --- | --- |
+| Orca 桌面版 | 你的电脑 | 打开 Bot 的主会话，发起任务，查看事项和答案。 |
+| 飞书客户端 | 手机或电脑 | 在配对机器人的私聊里接收回复、查看进度、操作卡片。 |
+| 飞书网关 | Linux 主机，每个服务实例一个 | 复用 cc-connect 的飞书适配器建立长连接，收发消息、卡片和附件。 |
+| Orca Feishu 接收服务 | 同一主机，每个绑定独立运行 | 核对身份，按命令、正文和卡片回调分流，保存同步位置。 |
+| Orca Bot | Orca 主机 | 持有会话上下文、执行任务、处理原生操作。 |
+
+**为什么按 Bot 绑定？** 桌面版发起的排查已经有日志、工作区和讨论。手机上的消息交给同一主会话，就能沿用这些信息。若想把项目或权限分开，请为不同 Bot 分别运行 `orca-feishu setup`。群聊是可选入口，和私聊共用主会话的上下文与权限，详见[群聊说明](groups.zh-CN.md)。
+
+**评审接力**另用可选的 systemd 定时器，通过 `lark-cli` 只读检查已登记的话题。提醒只包含话题 ID、会话 ID 和数量，不把评审正文当作指令。[查看登记与去重规则](review.zh-CN.md#登记与去重)
+
+## 消息流向
+
+![查看面板只更新卡片，普通私聊接续原会话，确认提交的答案写回原事项。](message-flow.zh-CN.svg)
 
 服务主动建立 WebSocket 连接并由飞书认证。Node.js 接收器或 [Go 网关](cc-gateway.zh-CN.md)核对应用、发送者和会话类型。网关在 cc-connect 处理会话路由前保留原始卡片回调。Python 路由核验绑定关系，区分面板操作和会话消息后再分发。
+
+<details>
+<summary>查看命令、群聊和原生操作的完整路径</summary>
 
 ```mermaid
 flowchart TD
@@ -26,6 +45,8 @@ flowchart TD
   C <-->|实时控制与图片| H
 ```
 
+</details>
+
 ## 数据来源与用途
 
 | 组件 | 职责 |
@@ -42,6 +63,30 @@ flowchart TD
 - **接收事件**。分发前记录事件 ID。结果不明时保留记录供核查，避免重复发送可能触发任务的指令。
 - **同步回复**。固定应用、租户、发送者和私聊。日志版本变化或日志回退时暂停同步。完整回复发送成功后才推进同步位置。稳定的 UUID 可在飞书去重窗口内减少重复，仍有重复投递的可能。
 - **额度提醒**。一次同步期间，同一服务提供方在同一重置周期内的独立 5 小时额度提醒只转发一次。倒计时变化会被忽略，同步位置仍会推进。普通回复和 Orca 的子任务唤醒逻辑不受影响。
+
+## 配置和日志
+
+向导把各个 Bot 的数据隔离在 `~/.local/state/orca-feishu/bot-<16 位标识>/`。以下路径相对于这个目录。手动部署请以自己的服务工作目录为准。
+
+| 位置 | 什么时候查 |
+| --- | --- |
+| `config.toml` | 核对绑定的 Bot 和主会话。含应用凭据，排错时不要粘贴完整文件。 |
+| `data/events.sqlite`、`data/inbox/` | 记录私聊、消息去重、卡片和同步位置。排错时只读检查。 |
+| `data/service.log` | 查看向导管理的 systemd 服务是否启动、网关是否已连接。前台运行请看终端输出。 |
+| `answer.link`、`runtime.enabled` | 核对配对授权和实时控制开关。`answer.link` 是凭据，请勿分享。 |
+| `groups.enabled` | 控制可选群聊入口，修改后重启对应实例。 |
+
+用户服务在 `~/.config/systemd/user/orca-feishu-bot-<16 位标识>.service`。通过 `orca-feishu status` 确认目标，再用 `orca-feishu restart` 选择单个 Bot。重启会短暂断开飞书连接，原会话和派工由 Orca 继续管理。
+
+## 源码导航
+
+| 想修改的行为 | 入口 |
+| --- | --- |
+| 安装、扫码、绑定 | [npx.cjs](../npx.cjs)、[cli.py](../cli.py)、[pair_feishu.py](../pair_feishu.py) |
+| 接收消息与分派命令 | [cc_relay.py](../cc_relay.py)、[commands.py](../commands.py)、[special.py](../special.py) |
+| 面板和事项答题 | [panel.py](../panel.py)、[cards.py](../cards.py)、[answers.py](../answers.py) |
+| 实时进度和停止操作 | [live.py](../live.py)、[live_cards.py](../live_cards.py)、[原生客户端](../native/runtime.cjs) |
+| 送审登记与延迟提醒 | [review_source.py](../review_source.py)、[review.py](../review.py) |
 
 ## 插件适用范围
 
