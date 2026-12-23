@@ -80,6 +80,12 @@ class DecisionLayout(unittest.TestCase):
         self.assertEqual(panel["tag"], "collapsible_panel")
         self.assertTrue(panel["expanded"])
         self.assertEqual(len(panel["elements"]), 4)
+        self.assertEqual(panel["vertical_spacing"], "8px")
+        for row in panel["elements"]:
+            self.assertEqual(row["background_style"], "grey-100")
+            badge, description = row["columns"]
+            self.assertEqual(badge["padding"], "8px 0px 8px 8px")
+            self.assertEqual(description["padding"], "8px 12px 8px 0px")
         self.assertIn("P3", str(panel["elements"][-1]))
         self.assertEqual(body[2]["content"], "建议先测试")
         self.assertNotIn("P3", str(fields))

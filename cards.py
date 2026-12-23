@@ -155,7 +155,13 @@ def decision_context(title, context):
     comparison = []
     for _, match in rows:
         extra, key, text = match.groups()
-        comparison.append(_labelled_row(key, "blue", md((extra or "") + text)))
+        row = _labelled_row(key, "blue", md((extra or "") + text))
+        # Shade the whole alternative so wrapped text stays with its badge.
+        row["background_style"] = "grey-100"
+        badge, description = row["columns"]
+        badge["padding"] = "8px 0px 8px 8px"
+        description["padding"] = "8px 12px 8px 0px"
+        comparison.append(row)
     content.append(
         dict(
             tag="collapsible_panel",
