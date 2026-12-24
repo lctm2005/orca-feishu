@@ -27,6 +27,7 @@ import quota
 import richtext
 import slash_menu
 import visible
+import task_nav as nav
 from cards import (
     OtherAnswerError,
     block,
@@ -927,6 +928,10 @@ class App:
             return
         if not isinstance(v, dict) or v.get("ref") != t["ref"]:
             return
+        if t.get("kind") == "item_actions":
+            from item_actions import handle
+
+            return handle(self, e, t)
         a = v.get("action")
         if a == answers.ACTION:
             return answers.submit(self, e, t)
@@ -1005,6 +1010,9 @@ class App:
             if command.view in live.COMMANDS:
                 return live.get(self).command(command)
             if command.view == "pause":
+                if nav.selection(self):
+                    self.put(nav.KEY, dict(changed=time.time_ns() // 1000000))
+                    live.get(self).snapshot = None
                 self.put("stream", None)
                 return self.send("⚪ 已断开同步")
             if command.view == "resume":
@@ -1024,6 +1032,8 @@ class App:
         self.acknowledge(e)
         if e.get("images") or e.get("quote_images"):
             return live.get(self).image(e, text)
+        if nav.selection(self):
+            return nav.send(self, live.get(self), text)
         result = self._deliver(self.home, text)
         live.get(self).started_message()
         return result
@@ -1118,7 +1128,10 @@ class App:
             if epoch != st["epoch"] or top < st["cursor"]:
                 self.put("stream", None)
                 return self.send("原对话已变化，跟随暂停。核实后请发 /connect。")
-            batch = list(visible.upcoming(db, st))
+            focus = nav.selection(self)
+            batch = [] if focus else list(visible.upcoming(db, st))
+        if focus:
+            nav.follow(self, focus)
         for n, i, text in batch:
             if text and not text.startswith("待你确认 · #"):
 
@@ -1132,7 +1145,7 @@ class App:
             self.put("stream", st)
         if time.time() < self.nextitems:
             return
-        self.nextitems = time.time() + 20
+        self.nextitems = time.time() + 10
         items = self.items()
         live.get(self).remember_items(items)
         try:
@@ -1140,7 +1153,10 @@ class App:
         except Exception as err:
             log("question refresh pending", type(err).__name__)
         for i in items["items"]:
-            if i.get("status") != "needs_you":
+            if (
+                i.get("status") != "needs_you"
+                or (i.get("snoozedUntil") or 0) > time.time() * 1000
+            ):
                 continue
             key = (
                 "alert:"
@@ -1168,7 +1184,10 @@ class App:
             try:
                 added = slash_menu.ensure(post, self.auth())
             except (OSError, RuntimeError, KeyError, ValueError, TypeError):
-                log("slash menu not verified; check Feishu permissions", slash_menu.SCOPES)
+                log(
+                    "slash menu not verified; check Feishu permissions",
+                    slash_menu.SCOPES,
+                )
             else:
                 self.put(slash_menu.VERSION, self.identity)
                 log("slash menu verified, added", added)

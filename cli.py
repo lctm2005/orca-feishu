@@ -568,11 +568,21 @@ def main():
 
         return review.main(sys.argv[2:])
     parser = argparse.ArgumentParser(
-        prog="orca-feishu", description="将本机 Orca 助手接入飞书。评审接力见 orca-feishu review --help"
+        prog="orca-feishu",
+        description="将本机 Orca 助手接入飞书。评审接力见 orca-feishu review --help",
     )
     parser.add_argument(
         "action",
-        choices=["setup", "status", "doctor", "start", "stop", "restart", "controls"],
+        choices=[
+            "setup",
+            "status",
+            "doctor",
+            "start",
+            "stop",
+            "restart",
+            "controls",
+            "menu",
+        ],
         default="setup",
         nargs="?",
     )
@@ -627,6 +637,18 @@ def main():
             return
         d = select_instance(args.bot)
         with contextlib.chdir(d):
+            if args.action == "menu":
+                import provision_menu
+
+                running = manager_ready() and service("is-active", d, False)
+                if running:
+                    service("stop", d)
+                try:
+                    provision_menu.configure()
+                finally:
+                    if running:
+                        service("start", d)
+                return
             if args.action == "controls":
                 enable_controls()
                 return

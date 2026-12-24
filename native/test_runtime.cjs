@@ -241,6 +241,11 @@ test("a live dispatch can keep working in the background after its agent goes id
     s.workers.map((w) => w.state),
     ["background", "running"],
   );
+  assert.deepEqual(
+    s.workers.map((w) => w.dockState),
+    ["idle", "running"],
+  );
+  assert.equal(s.dockAvailable, true);
   assert.equal(s.workers[0].start, 100);
   assert.equal(s.workers[0].id, "a");
   assert.equal(s.workers[0].stop, true);
@@ -329,4 +334,75 @@ test("freeTextQuestionId gates Other for runtime choices", () => {
   ]);
   row.free = false;
   assert.throws(() => rt.answerFields(q, [extra]));
+});
+
+test("child route uses verified dispatch, never the parent or an unrelated session", async () => {
+  const { api, dock, workers, page, calls } = fixture();
+  dock.push({
+    kind: "worker",
+    dispatchId: "job",
+    title: "x",
+    startedAt: 13,
+    state: "idle",
+  });
+  workers.push({
+    dispatchId: "job",
+    chatSessionId: "child",
+    liveness: "live",
+    state: "working",
+    settledAt: null,
+  });
+  const edge = {
+    parent: "home",
+    epoch: "e",
+    sid: "child",
+    dispatch: "job",
+    start: 13,
+  };
+  const payload = {
+    op: "taskMessage",
+    path: [edge],
+    root: "home",
+    home: "child",
+    epoch: "e",
+    text: "only here",
+  };
+  for (const change of [
+    { home: "home" },
+    { epoch: "older" },
+    { root: "other" },
+    { path: [{ ...edge, start: 8 }] },
+    { path: [{ ...edge, dispatch: "other" }] },
+    { path: [] },
+    { text: " " },
+    { steer: true, turn: "stale" },
+  ]) {
+    await assert.rejects(rt.handle(api, { ...payload, ...change }));
+  }
+  assert.equal(calls.length, 0);
+  const r = await rt.handle(api, payload);
+  assert.ok(r.message);
+  assert.equal(calls[0][1].envelope.sessionId, "child");
+  assert.equal(calls[0][1].delivery, "queue-if-active");
+  assert.equal(calls[0][1].body.blocks[0].text, "only here");
+  workers[0].settledAt = 17;
+  await assert.rejects(rt.handle(api, payload));
+  assert.equal(calls.length, 1);
+});
+test("background work supplies only a kind and clock to the menu", async () => {
+  const { page, read } = fixture();
+  page.backgroundTasks = {
+    tasks: [
+      {
+        kind: "workflow",
+        state: "working",
+        startedAt: 15,
+        description: "private commands",
+      },
+      { kind: "agent", state: "done" },
+    ],
+  };
+  const s = await read();
+  assert.deepEqual(s.background, [{ kind: "command", start: 15 }]);
+  assert.doesNotMatch(JSON.stringify(s), /private commands/);
 });

@@ -85,6 +85,10 @@ def main():
         code = source.read_text()
         for sig, impl in [
             (
+                "OnP2BotMenuV6(func(ctx context.Context, event *larkapplication.P2BotMenuV6) error {",
+                "return relay.menu(event)",
+            ),
+            (
                 "OnP2MessageReceiveV1(func(ctx context.Context, event *larkim.P2MessageReceiveV1) error {",
                 "return relay.message(p,event)",
             ),

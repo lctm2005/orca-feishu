@@ -88,6 +88,8 @@ The bundled [cc-connect](https://github.com/chenhg5/cc-connect) CLI creates the 
 
 ## Commands
 
+The [floating menu](docs/floating-menu.md) lets the owner open pending items and send DM messages to a verified worker session. Tap **↩ Home** or send `/home` to return. Group requests keep using Home Chat.
+
 Type `/` in a DM to open the menu. Your first ordinary message also starts sync. After pausing, reconnect and resend anything you want the bot to receive. The last four commands require [live controls](docs/runtime.md).
 
 | DM command | Result |

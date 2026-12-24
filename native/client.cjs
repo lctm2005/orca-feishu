@@ -1,5 +1,5 @@
 "use strict";
-// Interactive Feishu client. Only a human confirmation may invoke "answer".
+// Interactive Feishu client. Owner actions require a bound card and a fresh item check.
 const fs = require("node:fs");
 const api = require("./orca-api.cjs");
 const CHECKS = [
@@ -143,6 +143,63 @@ async function handle(call, input) {
     "wrong_item",
   );
   if (op === "check") return { ok: true };
+  if (op === "manage") {
+    const { action, until, number, last, others } = input;
+    check(
+      /^[a-f0-9]{64}$/.test(requestId) &&
+        Number.isInteger(number) &&
+        Number.isInteger(version) &&
+        item.number === number &&
+        item.version === version &&
+        item.status === "needs_you" &&
+        !item.chat.gone &&
+        !(item.snoozedUntil > Date.now()) &&
+        item.lastEventId === last &&
+        item.othersLastEventId === others &&
+        (!item.assignee?.botId || item.assignee.botId === bot),
+      "item_changed",
+    );
+    let response;
+    if (action === "snooze") {
+      check(
+        /^e[1-9][0-9]*$/.test(others) &&
+          Number.isSafeInteger(until) &&
+          until > Date.now() &&
+          until <= Date.now() + 8 * 86400000,
+      );
+      response = await call("bots.items.owner.snooze", {
+        botId: bot,
+        requestId,
+        items: [{ item: uid, othersLastEventId: others }],
+        until,
+      });
+    } else {
+      check((action === "done" || action === "canceled") && until === null);
+      response = await call("bots.items.owner.status", {
+        botId: bot,
+        requestId,
+        items: [uid],
+        status: action,
+      });
+    }
+    const receipt = response?.items?.[0];
+    check(
+      response?.items?.length === 1 &&
+        receipt.uid === uid &&
+        /^e[1-9][0-9]*$/.test(receipt.eventId),
+      "no_receipt",
+    );
+    const latest = (await show()).item;
+    check(
+      latest?.uid === uid &&
+        latest.owner.botId === bot &&
+        (action === "snooze"
+          ? latest.snoozedUntil === until
+          : latest.status === action),
+      "no_receipt",
+    );
+    return { ok: true, eventId: receipt.eventId };
+  }
   check(
     op === "answer" &&
       /^e[1-9][0-9]*$/.test(event) &&

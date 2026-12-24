@@ -22,6 +22,8 @@ The bound Feishu owner can start work with the Orca agent’s permissions throug
 
 ## Protect local state
 
+The [floating menu](docs/floating-menu.md) lets the owner open pending items and send DM messages to a verified worker session. Tap **↩ Home** or send `/home` to return. Group requests keep using Home Chat. Task titles and status reach Feishu. Marking an item done or canceled closes it and may end its task.
+
 1. Keep each instance outside the checkout. Set directory permissions to `0700` and configuration permissions to `0600`. Protect backups to the same standard.
 2. Plan retention for the temporary inbox and plaintext SQLite records. These include bindings, cursors, event IDs, card snapshots, draft choices, and notes. Expiring a ticket does not erase its contents.
 3. Account for the group ledger. It stores message IDs, a random tag, a prompt digest, and delivery metadata. Group input also enters Home Chat.

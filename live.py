@@ -8,6 +8,7 @@ import subprocess
 import time
 from pathlib import Path
 
+import task_nav as nav
 import answers
 import live_cards as cards
 import media
@@ -61,6 +62,7 @@ class Live:
             | {"lastActivityAt": i.get("lastActivityAt") or i.get("updatedAt")}
             for group in ("pending", "active")
             for i in panel.in_group(data, group)
+            if (i.get("snoozedUntil") or 0) <= time.time() * 1000
         ]
         self.item_expiry = time.monotonic() + 25
 
@@ -82,14 +84,14 @@ class Live:
     def scope(self, sid, force=False):
         a = self.app
         a.verify(force)
-        if sid not in a.chat_ids:
+        if sid != nav.sid(a) or (sid == a.home and sid not in a.chat_ids):
             raise Refusal("stale")
         if not available():
             raise Refusal("unavailable")
 
     def read(self, sid):
         self.scope(sid)
-        return self.client.request("snapshot", sid)
+        return self.client.request("snapshot", sid, **nav.proof(self.app))
 
     def put_card(
         self, sid, view, mid=None, *, kind="menu", link=None, key=None, source=None
@@ -169,8 +171,8 @@ class Live:
         if not busy and not force and not mid:
             return
         # Include visible prose on the first update after a new message.
-        if force and s["running"] and sid == a.home and "draft" not in s:
-            stream = a.get("stream")
+        if force and s["running"] and sid == nav.sid(a) and "draft" not in s:
+            stream = nav.stream(a)
             if stream and stream.get("chat") == sid:
                 try:
                     local = progress.read(stream)
@@ -188,15 +190,16 @@ class Live:
             page = prev.get("page", -1) if same else -1
         if stopping is None:
             stopping = prev.get("stopping", {}) if same else {}
-        if not busy:
+        if not busy and not (s.get("dock") or {}).get("shown"):
             page, stopping = -1, {}
-        elif sid == a.home and not s.get("readonly"):
-            s = self.with_items(s, refresh=force and page >= 0 and not stopping)
+        elif sid == nav.sid(a) and not s.get("readonly"):
+            if sid == a.home:
+                s = self.with_items(s, refresh=force and page >= 0 and not stopping)
             page = min(page, (cards.fold_size(s) - 1) // cards.PAGE_SIZE)
             stopping = {
                 w["id"]: stopping[w["id"]] for w in s["workers"] if w["id"] in stopping
             }
-        v = cards.heartbeat(a.name, s, page=page, stopping=stopping)
+        v = cards.heartbeat(nav.label(a), s, page=page, stopping=stopping)
         shape = fingerprint([v.title, v.elements, v.actions])
         activity = fingerprint([v.title, s.get("draft"), s.get("limit")])
         if same and shape == prev.get("shape") and not force:
@@ -255,7 +258,7 @@ class Live:
                     continue
             mid = self.put_card(
                 sid,
-                cards.ask(a.name, q),
+                cards.ask(nav.label(a), q),
                 kind="prompt",
                 link=k,
                 key=None if manual else "prompt-" + k,
@@ -267,13 +270,21 @@ class Live:
             a.put(token, seen)
 
     def poll(self):
+        try:
+            self.poll_status()
+        finally:
+            dock = getattr(self.app, "dock", None)
+            if dock:
+                dock.update(self)
+
+    def poll_status(self):
         now = time.time()
         if now < self.sample_at:
             return
         self.sample_at = now + progress.POLL
         a = self.app
-        st = a.get("stream")
-        if not a.get("dm") or not st or st.get("chat") != a.home:
+        st = nav.stream(a)
+        if not a.get("dm") or not st or st.get("chat") != nav.sid(a):
             self.snapshot = None
             return
         enabled = available()
@@ -298,24 +309,39 @@ class Live:
             self.check_after = now + 2
             self.next = now + 15
             try:
-                s = self.read(a.home)
-            except Refusal:
+                s = self.read(nav.sid(a))
+            except Refusal as ex:
                 self.snapshot = None
+                if nav.selection(a):
+                    if str(ex) == "stale" and not st.get("gone"):
+                        st["gone"] = True
+                        a.put(nav.KEY, st)
+                        a.send(
+                            "当前任务已结束或变更，输入已暂停。点 Home 或发送 /home 返回。"
+                        )
+                    return
             else:
                 if s["epoch"] != st["epoch"]:
                     self.snapshot = None
                     return
                 self.snapshot = s
                 fresh = True
-                self.prompts(a.home, s)
+                self.prompts(nav.sid(a), s)
                 if any(
                     s.get(k)
-                    for k in ("running", "working", "queue", "workers", "prompts")
+                    for k in (
+                        "running",
+                        "working",
+                        "queue",
+                        "workers",
+                        "prompts",
+                        "background",
+                    )
                 ):
                     self.next = now + 4
         if local is None:
             if fresh:
-                self.summary(a.home, self.snapshot)
+                self.summary(nav.sid(a), self.snapshot)
             return
         frame = progress.merge(local, self.snapshot)
         if frame["running"]:
@@ -325,12 +351,12 @@ class Live:
             or frame["working"]
             or frame["queue"]
             or cards.workers_active(frame)
-            or a.get("live:status:" + a.home, {}).get("busy")
+            or a.get("live:status:" + nav.sid(a), {}).get("busy")
         ):
             return
         a.verify()
         try:
-            self.summary(a.home, frame)
+            self.summary(nav.sid(a), frame)
         except Exception:
             self.sample_at = time.time() + 12
             raise
@@ -340,13 +366,13 @@ class Live:
         if not available():
             return
         try:
-            data = self.read(self.app.home)
-            stream = self.app.get("stream")
+            data = self.read(nav.sid(self.app))
+            stream = nav.stream(self.app)
             if not stream or data["epoch"] != stream.get("epoch"):
                 return
             self.snapshot = data
             if data["running"] or data["working"] or data["queue"]:
-                self.summary(self.app.home, data, True)
+                self.summary(nav.sid(self.app), data, True)
                 self.next = time.time() + 4
         except Exception:
             # Display failures cannot retry the user's prompt.
@@ -356,13 +382,15 @@ class Live:
         a = self.app
         if not available():
             return a.send("图片未发送。此入口需要启用本机配对。")
-        self.scope(a.home, True)
+        self.scope(nav.sid(a), True)
         try:
             imgs = media.fetch(a, e)
         except Exception:
             return a.send("未能读取图片，整条消息没有转交。请检查图片权限和大小。")
         try:
-            self.client.request("images", a.home, images=imgs, text=text)
+            self.client.request(
+                "images", nav.sid(a), images=imgs, text=text, **nav.proof(a)
+            )
         except Refusal as err:
             if err.args[0] in ("unsupported", "offline", "upload"):
                 return a.send("当前会话无法接收图片，未转交。")
@@ -378,27 +406,32 @@ class Live:
         if cmd.view == "steer" and not cmd.hint:
             return a.send("用法：/steer 补充说明。仅向当前执行中的轮次追加正文。")
         try:
-            self.scope(a.home, True)
-            s = self.read(a.home)
+            self.scope(nav.sid(a), True)
+            s = self.read(nav.sid(a))
             if cmd.view == "steer":
                 if not s["running"]:
                     return a.send("当前没有运行中的轮次，未发送。")
-                if not a.get("stream"):
+                if not nav.stream(a):
                     return a.send("已暂停，请先发 /connect。")
                 if len(cmd.hint.encode()) > 24000 or "\x00" in cmd.hint:
                     return a.send("补充说明过长或格式无效。")
+                if nav.selection(a):
+                    return nav.send(a, self, cmd.hint, s["turn"])
                 return a.steer(cmd.hint)
             if cmd.view == "status":
-                if a.get("stream"):
-                    self.prompts(a.home, s, manual=True)
-                s = self.with_items(s, refresh=True)
-                return self.put_card(a.home, cards.overview(a.name, s), kind="menu")
+                if nav.stream(a):
+                    self.prompts(nav.sid(a), s, manual=True)
+                if not nav.selection(a):
+                    s = self.with_items(s, refresh=True)
+                return self.put_card(
+                    nav.sid(a), cards.overview(nav.label(a), s), kind="menu"
+                )
             v = (
-                cards.overview(a.name, s, True)
+                cards.overview(nav.label(a), s, True)
                 if cmd.view == "stop"
-                else cards.queued(a.name, s)
+                else cards.queued(nav.label(a), s)
             )
-            return self.put_card(a.home, v)
+            return self.put_card(nav.sid(a), v)
         except Refusal:
             return a.send("暂时无法读取 Orca 的实时状态。未执行控制操作。")
 
@@ -422,12 +455,13 @@ class Live:
         a = self.app
         mid, sid = e["msg"], t["sid"]
         key = "live:status:" + sid
-        current, stream = a.get(key, {}), a.get("stream") or {}
+        current, stream = a.get(key, {}), nav.stream(a) or {}
         if (
-            sid != a.home
+            sid != nav.sid(a)
             or ("stop_one" in action and e.get("tag") != "button")
             or current.get("mid") != mid
             or not current.get("busy")
+            and not (self.snapshot or {}).get("dock", {}).get("shown")
             or stream.get("chat") != sid
             or a.get("card:" + mid) != t
         ):
@@ -462,7 +496,9 @@ class Live:
                 stopping[worker_id] = "操作未确认，请查 /status"
                 a.put(key, dict(current, stopping=stopping))
                 try:
-                    result = self.client.request("workerStop", sid, target=target)
+                    result = self.client.request(
+                        "workerStop", sid, target=target, **nav.proof(a)
+                    )
                     if result.get("requested"):
                         stopping[worker_id] = "已请求停止"
                 except Refusal as err:
@@ -486,6 +522,8 @@ class Live:
             or t["dm"] != {k: e.get(k) for k in ("app", "chat", "tenant", "owner")}
         ):
             return
+        if sid != nav.sid(a):
+            return a.send("这张卡不属于当前会话，未执行操作。")
         if t["expires"] <= time.time():
             return self.finish(mid, t, "操作已过期，请重新发送 /status 或 /queue。")
         if (
@@ -543,7 +581,7 @@ class Live:
                 results = []
                 for spec in action["commit"]:
                     try:
-                        result = self.client.request(home=sid, **spec)
+                        result = self.client.request(home=sid, **spec, **nav.proof(a))
                         if result.get("deleted"):
                             results.append("已撤回排队消息。")
                         elif result.get("resolved"):
@@ -579,7 +617,7 @@ class Live:
             if action.get("back") and t.get("source"):
                 return self.put_card(
                     sid,
-                    cards.ask(a.name, t["source"]),
+                    cards.ask(nav.label(a), t["source"]),
                     mid,
                     kind="prompt",
                     link=t.get("link"),

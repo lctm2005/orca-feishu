@@ -88,6 +88,8 @@ npx orca-feishu@latest
 
 ## 常用命令
 
+启用[悬浮菜单与任务会话](docs/floating-menu.zh-CN.md)后，可在私聊查看 Needs you、切换到已核验的子任务并直接发消息。点 **↩ Home** 或发 `/home` 返回。群聊仍使用主会话。
+
 在飞书私聊输入 `/` 打开菜单。首次发送普通消息也会开启同步。暂停后需先恢复同步，再重发消息。最后四条命令需要开启[实时控制](docs/runtime.zh-CN.md)。
 
 | 私聊命令 | 作用 |

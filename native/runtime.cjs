@@ -3,6 +3,7 @@
 const sdk = require("./orca-api.cjs");
 const { openConnection } = require("./client.cjs");
 const crypto = require("node:crypto");
+const tray = require("./orca-dock.cjs");
 const caps = [
   "agent-session.structured.v1",
   "agent-session.current-requests.v1",
@@ -254,18 +255,45 @@ function workerState(row, worker) {
   return worker.activity === "working" ? "running" : row.state;
 }
 
-async function workers(call, sid) {
+async function workers(call, sid, meta = {}) {
   const [dock, workers] = await Promise.all([
     call("orchestration.workerDockRead", {
       party: "orca_session_id:" + sid,
       includeRows: true,
       currentOnly: true,
     }),
-    call("orchestration.sessionWorkers", { session: sid }),
+    call("orchestration.sessionWorkers", { session: sid }).catch(() => ({
+      workers: [],
+      partial: true,
+    })),
   ]);
   insist(Array.isArray(dock.rows) && !dock.unavailable, "workers_unavailable");
-  return dock.rows
-    .filter((r) => r.kind === "worker" && r.dispatchId)
+  meta.elsewhere = (dock.elsewhere || []).reduce(
+    (n, r) =>
+      n + (Number.isSafeInteger(r.running) && r.running > 0 ? r.running : 0),
+    0,
+  );
+  meta.partial = Boolean(workers.partial);
+  // Identities can be newer than the detail page. Join only the same dispatch.
+  const byId = new Map(dock.rows.map((r) => [r.id, r]));
+  const current = Array.isArray(dock.identities)
+    ? dock.identities.map((i) => {
+        const d = byId.get(i.id);
+        if (!d || d.dispatchId !== i.dispatchId)
+          return { ...i, missing: true, stoppable: false };
+        return { ...d, ...i };
+      })
+    : dock.rows;
+  meta.extra = current
+    .filter((r) => r.kind && r.kind !== "worker")
+    .map((r) => ({
+      kind: r.kind,
+      state: r.state,
+      id: r.id,
+      changedAt: r.changedAt,
+    }));
+  return current
+    .filter((r) => (!r.kind || r.kind === "worker") && r.dispatchId)
     .map((r) => {
       const w = workers.workers.find((w) => w.dispatchId === r.dispatchId);
       // Only explicit progress reports. Never use commands, tool output or transcripts.
@@ -285,7 +313,13 @@ async function workers(call, sid) {
           ? r.progressUpdatedAt || w?.progressUpdatedAt || r.changedAt
           : null,
         agent: r.agent || w?.agent,
-        title: r.title || r.name,
+        title: r.title || r.name || "Worker",
+        orderId: r.id || r.dispatchId,
+        settled:
+          r.state === "failed" ||
+          r.state === "saving" ||
+          (r.state === "unexpected" && Boolean(r.settlement)),
+        dockState: r.state,
         state: workerState(r, w),
         start: r.startedAt,
         updated: r.changedAt,
@@ -294,6 +328,17 @@ async function workers(call, sid) {
           r.ownerActionsAvailable !== false &&
           Boolean(r.startedAt),
         sid: w?.settledAt == null ? w?.chatSessionId : null,
+        selectable: Boolean(
+          !r.missing &&
+            w?.chatSessionId &&
+            w.settledAt == null &&
+            w.liveness === "live" &&
+            r.settlement == null &&
+            w.chatSessionId !== sid &&
+            !["failed", "unavailable", "unexpected", "stopping"].includes(
+              r.state,
+            ),
+        ),
       };
     });
 }
@@ -331,10 +376,21 @@ async function snapshot(call, sid) {
   const p = await page(call, sid);
   const data = describe(p);
   data.prompts = await prompts(call, p, "Home Chat");
+  // Never export command text, arguments, invocation metadata or child transcripts.
+  data.background = (p.backgroundTasks?.tasks || [])
+    .filter((t) => !["idle", "done"].includes(t.state))
+    .map((t) => ({
+      kind: t.kind === "agent" ? "agent" : "command",
+      start: t.startedAt,
+    }));
+  const meta = {};
   data.workers = [];
+  data.dockAvailable = false;
   data.partial = false;
   try {
-    data.workers = await workers(call, sid);
+    data.workers = await workers(call, sid, meta);
+    data.partial = meta.partial;
+    data.dockAvailable = true;
   } catch {
     data.partial = true;
   }
@@ -347,6 +403,16 @@ async function snapshot(call, sid) {
     try {
       for (const a of await call.approvals(sid)) {
         const w = open.find((w) => w.id === a.worker.dispatchId);
+        if (
+          w &&
+          !w.settled &&
+          w.dockState !== "stopping" &&
+          a.state === "open"
+        ) {
+          w.dockState = "needs-you";
+          const at = Date.parse(a.askedAt || a.at);
+          if (Number.isFinite(at)) w.updated = at;
+        }
         const q = w && escalation(a, sid, w);
         if (q) {
           seen.add(q.id);
@@ -367,6 +433,27 @@ async function snapshot(call, sid) {
       }
     }
   }
+  let provider = [];
+  try {
+    provider = tray.provider(p.backgroundTasks);
+  } catch {
+    data.partial = true;
+    meta.providerUnavailable = true;
+  }
+  const rows = data.workers.map((w, index) => ({
+    id: w.orderId,
+    index,
+    kind: "worker",
+    state: w.dockState,
+    changedAt: w.updated,
+  }));
+  data.dock = tray.project(
+    [...rows, ...(meta.extra || []), ...provider],
+    data.now,
+    p.backgroundTasks?.incomplete === true,
+    !data.dockAvailable || meta.providerUnavailable,
+    meta.elsewhere || 0,
+  );
   return data;
 }
 async function mutate(call, p, method, fields, operation, fpMethod = method) {
@@ -470,23 +557,82 @@ async function upload(call, sid, img) {
     throw e;
   }
 }
+async function verifyPath(call, root, path, destination) {
+  insist(Array.isArray(path) && path.length > 0 && path.length <= 6 && root);
+  let parent = root;
+  const seen = new Set([root]);
+  for (const edge of path) {
+    insist(
+      edge.parent === parent &&
+        edge.sid &&
+        edge.dispatch &&
+        !seen.has(edge.sid),
+    );
+    const current = await page(call, parent);
+    insist(current.epoch === edge.epoch);
+    const links = await workers(call, parent);
+    insist(
+      links.some(
+        (w) =>
+          w.selectable &&
+          w.id === edge.dispatch &&
+          w.sid === edge.sid &&
+          (w.start ?? null) === edge.start,
+      ),
+    );
+    seen.add(edge.sid);
+    parent = edge.sid;
+  }
+  insist(parent === destination);
+}
 async function handle(call, input) {
   const { home, op, target, answer } = input;
   insist(typeof home === "string" && home);
-  if (op === "snapshot") return snapshot(call, home);
+  if (input.path) {
+    await verifyPath(call, input.root, input.path, home);
+    if (input.epoch) insist((await page(call, home)).epoch === input.epoch);
+  }
+  if (op === "verifyPath") {
+    insist(input.path && input.epoch);
+    return { ok: true };
+  }
+  if (op === "snapshot") {
+    const view = await snapshot(call, home);
+    if (input.path && input.epoch) insist(view.epoch === input.epoch);
+    return view;
+  }
   const oid = sdk.createStructuredAgentSessionOperationId(crypto.randomUUID);
-  if (op === "images") {
-    insist(
-      input.images?.length > 0 &&
-        input.images.length <= 6 &&
-        typeof input.text === "string",
-    );
-    const opts = await call("agentSession.options", { sessionId: home });
-    insist(opts.acceptsImages === true, "unsupported");
+  if (op === "taskMessage" || op === "images") {
+    if (op === "taskMessage") {
+      insist(
+        input.path &&
+          input.epoch &&
+          typeof input.text === "string" &&
+          input.text.trim() &&
+          Buffer.byteLength(input.text) <= 24000 &&
+          !input.text.includes("\0"),
+      );
+      if (input.steer) insist(input.turn);
+    } else {
+      insist(
+        input.images?.length > 0 &&
+          input.images.length <= 6 &&
+          typeof input.text === "string",
+      );
+      const opts = await call("agentSession.options", { sessionId: home });
+      insist(opts.acceptsImages === true, "unsupported");
+    }
     const blocks = [];
     if (input.text.trim()) blocks.push({ type: "text", text: input.text });
-    for (const img of input.images) blocks.push(await upload(call, home, img));
+    if (op === "images")
+      for (const img of input.images)
+        blocks.push(await upload(call, home, img));
+    if (op === "images" && input.path)
+      await verifyPath(call, input.root, input.path, home);
     const p = await page(call, home);
+    if (input.path) insist(p.epoch === input.epoch);
+    if (input.steer)
+      insist(running(p) && p.latestTurn.turn.turnId === input.turn);
     let r;
     try {
       r = await mutate(
@@ -495,7 +641,7 @@ async function handle(call, input) {
         "agentSession.send",
         {
           body: { kind: "message", role: "user", blocks },
-          delivery: "queue-if-active",
+          ...(input.steer ? {} : { delivery: "queue-if-active" }),
         },
         oid,
       );

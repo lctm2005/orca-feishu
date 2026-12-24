@@ -18,6 +18,7 @@ from pathlib import Path
 import group_tasks
 import media
 import special
+import task_nav as nav
 from special import App, classify, encode, log, require
 
 RETURN_LIMIT = 30 * 1024 * 1024
@@ -127,11 +128,16 @@ class Relay(App):
                 "folder": str(self.folder),
             }
         )
+        from worker_menu import Dock, RECEIPT
+
+        self.dock = Dock(special.post, log) if RECEIPT.exists() else None
         log("cc-connect gateway started", self.name)
         try:
             self.serve(self.gw.proc)
         finally:
             self.gw.close()
+            if self.dock:
+                self.dock.close()
 
     def send(self, obj, kind="text", key=None):
         typ, content = render(obj, kind)
@@ -225,6 +231,7 @@ class Relay(App):
                 "kind": kind,
                 "at": time.time(),
                 "dm": self.bound(),
+                "session": nav.sid(self),
                 "digest": receipt["digest"],
                 "size": receipt["size"],
             },
@@ -304,6 +311,9 @@ class Relay(App):
                 note = row.get("text")
                 if (
                     row.get("message_id")
+                    and not self.get(
+                        "task-input:" + special.data_key(row["message_id"])
+                    )
                     and isinstance(note, str)
                     and classify(note) is None
                 ):
@@ -343,6 +353,38 @@ class Relay(App):
             and e.get("owner") == self.owner
             and e.get("app") == self.app
         )
+        if e.get("type") == "menu":
+            require(not e.get("group") and e.get("chat") == self.bound())
+            if nav.GO.fullmatch(e.get("key") or ""):
+                return nav.navigate(self, special.live.get(self), e)
+            hit = re.fullmatch(r"orca_need_([1-9][0-9]{0,11})", e.get("key") or "")
+            if hit:
+                number = int(hit[1])
+                if not any(
+                    i["number"] == number and i["status"] == "needs_you"
+                    for i in self.items()["items"]
+                ):
+                    return self.panel("pending")
+                from item_actions import open_sheet
+
+                return open_sheet(self, number)
+            route = {
+                "orca_panel": "panel",
+                "orca_status": "status",
+                "orca_queue": "queue",
+                "orca_needs": "needs",
+                "orca_active": "active",
+                "orca_plans": "plans",
+                "orca_ideas": "ideas",
+                "orca_help": "help",
+            }.get(e.get("key"))
+            if route is None:
+                return
+            command = classify("/" + route)
+            require(command is not None)
+            if route in ("status", "queue"):
+                return special.live.get(self).command(command)
+            return self.control(command)
         if e.get("group"):
             if not group_tasks.authorized(
                 self, {**e, "home": self.home}
@@ -362,6 +404,19 @@ class Relay(App):
             if self.get("dm"):
                 require(self.bound() == e["chat"])
             if e["type"] == "im":
+                if not nav.check_time(self, e):
+                    return self.send("这条消息早于会话切换，未转交。")
+                focus = nav.selection(self)
+                if (
+                    focus
+                    and (e.get("text") or "").strip().lower() == "/home"
+                    and not (e.get("images") or e.get("resource"))
+                ):
+                    return nav.go_home(self, special.live.get(self))
+                if focus:
+                    self.put("task-input:" + special.data_key(e["msg"]), True)
+                if focus and (e.get("text") or "").startswith("[history] "):
+                    return self.send("任务会话不读取混合私聊历史，请直接发给当前任务。")
                 if e.get("resource"):
                     self.activate(e)
                     if not self.get("stream"):
@@ -381,7 +436,12 @@ class Relay(App):
                     e.get("text") == "/media" and not e.get("images") and self.get("dm")
                 ):
                     f = self.get("last_file")
-                    if not f or f["dm"] != self.bound() or time.time() - f["at"] > 3600:
+                    if (
+                        not f
+                        or f["dm"] != self.bound()
+                        or f.get("session", self.home) != nav.sid(self)
+                        or time.time() - f["at"] > 3600
+                    ):
                         return self.send("近一小时没有可回传的附件。")
                     require(re.fullmatch(r"[a-f0-9]{24}\.[a-z0-9]{1,10}", f["name"]))
                     with os.fdopen(

@@ -89,7 +89,50 @@ def identity(s):
     return {k: s.get(k) for k in ("sid", "epoch", "turn", "fence")}
 
 
+def dock_running(worker):
+    # Preserve idle dock state even when a subprocess is still outstanding.
+    return (
+        worker.get("dockState", worker.get("state"))
+        in ("starting", "running", "stopping")
+        if "dockState" in worker
+        else worker.get("state") == "running"
+    )
+
+
+def dock_activity(workers, sep="/"):
+    if any("dockState" in w for w in workers):
+        return f"{sum(dock_running(w) for w in workers)} running · 共 {len(workers)}"
+    return f"活跃 {sum(active_worker(w) for w in workers)}{sep}{len(workers)}"
+
+
+def display_row(frame, v):
+    if "index" in v:
+        w = frame["workers"][v["index"]]
+    else:
+        w = dict(id=None, title=v["type"], agent=v["type"], stop=False)
+    return dict(
+        w,
+        state=v["state"],
+        dockLabel=v["label"],
+        dockAge=v.get("age", ""),
+        glyph=v["glyph"],
+    )
+
+
+def display_rows(s):
+    dock = s.get("dock")
+    if dock is None:
+        return ordered_workers(s.get("workers", []))
+    return [display_row(s, v) for v in dock["children"]]
+
+
+def display_label(s, rows, sep="/"):
+    return s["dock"]["label"] if s.get("dock") else dock_activity(rows, sep)
+
+
 def active_worker(worker):
+    if "dockState" in worker:
+        return worker["dockState"] in ("starting", "running", "stopping", "saving")
     return worker["state"] in (
         "running",
         "background",
@@ -102,6 +145,10 @@ def active_worker(worker):
 
 
 def workers_active(s):
+    if s.get("dock"):
+        return any(v["glyph"] == "running" for v in s["dock"]["children"]) or s["dock"][
+            "glyph"
+        ] in ("running", "terminal")
     return any(active_worker(w) for w in s.get("workers", []))
 
 
@@ -159,6 +206,16 @@ def state(s):
         or s.get("state") == "interrupted"
     ):
         return "已中断", "grey"
+    dock = s.get("dock")
+    if dock and dock.get("shown"):
+        return dock["label"], {
+            "running": "blue",
+            "terminal": "blue",
+            "ask": "orange",
+            "failed": "red",
+            "queued": "orange",
+            "done": "green",
+        }.get(dock["glyph"], "grey")
     if workers_active(s):
         return BACKGROUND, "blue"
     if s.get("outcome") == "success":
@@ -175,6 +232,8 @@ def worker_target(w, s):
 
 def phase_clock(s, label):
     """The background clock belongs to the oldest active worker, never a finished turn."""
+    if s.get("dock") and label == s["dock"]["label"]:
+        return None, None
     if label == BACKGROUND:
         start = min(
             (w["start"] for w in s["workers"] if active_worker(w) and w.get("start")),
@@ -241,10 +300,10 @@ def _fold_row(v, s, worker, index, stopping):
         agent, ("◉", "grey")
     )
     title = worker.get("title") or agent
-    status = WORKER_LABELS.get(state, state)
+    status = worker.get("dockLabel") or WORKER_LABELS.get(state, state)
     if worker["id"] in stopping:
         status = stopping[worker["id"]]
-    elif active_worker(worker) and worker.get("start"):
+    elif "dockLabel" not in worker and active_worker(worker) and worker.get("start"):
         status += " " + duration((s["now"] - worker["start"]) / 1000)
     note = worker.get("note")
     if note and active_worker(worker) and worker["id"] not in stopping:
@@ -260,7 +319,10 @@ def _fold_row(v, s, worker, index, stopping):
         if note and active_worker(worker)
         else worker.get("updated")
     )
-    if at:
+    if "dockAge" in worker:
+        if worker["dockAge"]:
+            cols.append(_column("auto", _line(worker["dockAge"], "grey", True)))
+    elif at:
         sec = max(0, (s["now"] - at) // 1000)
         ago = (
             "刚刚"
@@ -293,6 +355,8 @@ def _fold_row(v, s, worker, index, stopping):
 
 
 def fold_workers(s):
+    if s.get("dock"):
+        return display_rows(s)
     # A failed dispatch can remain in the dock long after its item moves on.
     # Keep that history in /status, never infer an item state from a worker title.
     return [w for w in s.get("workers", []) if w["state"] != "failed" or w.get("stop")]
@@ -304,14 +368,13 @@ def fold_size(s):
 
 def worker_fold(v, s, line, page, stopping):
     items = s.get("items") or []
-    workers = ordered_workers(fold_workers(s))
-    active = sum(active_worker(w) for w in workers)
+    workers = display_rows(s) if s.get("dock") else ordered_workers(fold_workers(s))
     pages = (len(items) + len(workers) + PAGE_SIZE - 1) // PAGE_SIZE
     page = min(page, pages - 1)
     opened = page >= 0
     marker = "▴" if opened else "▾"
-    activity = f"活跃 {active}/{len(workers)}"
-    summary = f"事项 {len(items)}" if items else activity
+    activity = display_label(s, workers)
+    summary = f"事项 {len(items)}" if items else ("" if activity in line else activity)
     v.actions["fold"] = {"fold": -1 if opened else 0}
     v.elements.append(
         dict(
@@ -376,7 +439,12 @@ def heartbeat(name, s, *, page=-1, stopping=None):
     v = View(name, label, theme, compact=True)
     if (
         not s.get("readonly")
-        and (workers_active(s) or s["running"] or s["working"])
+        and (
+            workers_active(s)
+            or s["running"]
+            or s["working"]
+            or (s.get("dock") or {}).get("shown")
+        )
         and fold_size(s)
     ):
         worker_fold(v, s, line, page, stopping or {})
@@ -424,18 +492,20 @@ def overview(name, s, detail=False):
             v.elements.append(plain("更多事项请查看 /panel"))
     elif "items" in s and s["items"] is None:
         v.elements.append(plain("事项暂不可用，请稍后查看 /panel。"))
-    workers = s.get("workers", [])
+    workers = display_rows(s)
+    if (s.get("dock") or {}).get("other"):
+        v.elements.append(plain(f"其他会话 · {s['dock']['other']} running"))
     if workers:
-        count = sum(active_worker(w) for w in workers)
-        v.elements.append(md(f"**子任务 · 活跃 {count} / {len(workers)}**"))
-        workers = ordered_workers(workers)
+        v.elements.append(md(f"**子任务 · {display_label(s, workers, ' / ')}**"))
         for w in workers[: 10 if detail else 4]:
             elapsed = ""
-            if active_worker(w) and w.get("start"):
+            if "dockAge" in w:
+                elapsed = " · " + w["dockAge"] if w["dockAge"] else ""
+            elif active_worker(w) and w.get("start"):
                 elapsed = " · " + duration((s["now"] - w["start"]) / 1000)
             v.elements.append(
                 plain(
-                    f"{w.get('agent') or 'Worker'}　{compact_text(w['title'])[:75]} · {WORKER_LABELS.get(w['state'], w['state'])}{elapsed}"
+                    f"{w.get('agent') or 'Worker'}　{compact_text(w['title'])[:75]} · {w.get('dockLabel') or WORKER_LABELS.get(w['state'], w['state'])}{elapsed}"
                 )
             )
             if detail and w["stop"]:
@@ -462,7 +532,7 @@ def overview(name, s, detail=False):
                 "default",
             )
         )
-    if workers and not detail:
+    if s.get("workers") and not detail:
         buttons.append(("查看子任务", {"menu": "stop"}, "default"))
     if s["queue"]:
         buttons.append(("查看队列", {"menu": "queue"}, "default"))

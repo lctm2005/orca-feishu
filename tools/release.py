@@ -61,9 +61,17 @@ def package(opts, arch):
         native = app / "native"
         native.mkdir()
         for f in ROOT.glob("*.py"):
-            if not f.name.startswith("test_"):
+            if not f.name.startswith("test_") and f.name != "dock_fixture.py":
                 shutil.copyfile(f, app / f.name)
-        for f in ("client.cjs", "runtime.cjs", "orca-api.cjs", "orca-api.LICENSE"):
+        shutil.copytree(ROOT / "assets/menu", app / "assets/menu")
+        for f in (
+            "orca-dock.cjs",
+            "orca-dock.LICENSE",
+            "client.cjs",
+            "runtime.cjs",
+            "orca-api.cjs",
+            "orca-api.LICENSE",
+        ):
             shutil.copyfile(ROOT / "native" / f, native / f)
         for pkg in json.loads((ROOT / "native/package.json").read_text())[
             "dependencies"

@@ -22,6 +22,8 @@ Each instance pairs one Feishu bot with one Orca Bot for one owner. `/connect` a
 
 ## Message flow
 
+The [floating menu](floating-menu.md) lets the owner open pending items and send DM messages to a verified worker session. Tap **↩ Home** or send `/home` to return. Group requests keep using Home Chat.
+
 ![The panel updates a card, a follow-up continues Home Chat, and a confirmed answer goes to the original item.](message-flow.svg)
 
 Feishu authenticates the outbound WebSocket. The Node.js receiver or [Go gateway](cc-gateway.md) checks the app, sender, and conversation type. The gateway preserves raw card callbacks before cc-connect processes session routes. Python checks the binding and separates navigation from conversation before dispatch.

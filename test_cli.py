@@ -13,6 +13,36 @@ import cli
 
 
 class Installer(unittest.TestCase):
+    def test_menu_resumes_running_instance_on_failure(self):
+        folder = self.d / "bot-1111111111111111"
+        folder.mkdir()
+        with (
+            patch.object(sys, "argv", ["orca-feishu", "menu", "Example Bot"]),
+            patch.object(cli, "select_instance", return_value=folder),
+            patch.object(cli, "manager_ready", return_value=True),
+            patch.object(cli, "service", return_value=True) as svc,
+            patch("provision_menu.configure", side_effect=ValueError("not published")),
+        ):
+            with self.assertRaises(ValueError):
+                cli.main()
+        self.assertEqual(
+            [c.args[0] for c in svc.call_args_list], ["is-active", "stop", "start"]
+        )
+
+    def test_menu_does_not_start_stopped_receiver(self):
+        folder = self.d / "bot-1111111111111111"
+        folder.mkdir()
+        with (
+            patch.object(sys, "argv", ["orca-feishu", "menu"]),
+            patch.object(cli, "select_instance", return_value=folder),
+            patch.object(cli, "manager_ready", return_value=True),
+            patch.object(cli, "service", return_value=False) as svc,
+            patch("provision_menu.configure") as config,
+        ):
+            cli.main()
+        config.assert_called_once_with()
+        svc.assert_called_once_with("is-active", folder, False)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

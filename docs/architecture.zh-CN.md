@@ -22,6 +22,8 @@
 
 ## 消息流向
 
+启用[悬浮菜单与任务会话](floating-menu.zh-CN.md)后，私聊可切换到已核验的任务，群聊继续走主会话。点 **↩ Home** 或发 `/home` 返回。
+
 ![查看面板只更新卡片，普通私聊接续原会话，确认提交的答案写回原事项。](message-flow.zh-CN.svg)
 
 服务主动建立 WebSocket 连接并由飞书认证。Node.js 接收器或 [Go 网关](cc-gateway.zh-CN.md)核对应用、发送者和会话类型。网关在 cc-connect 处理会话路由前保留原始卡片回调。Python 路由核验绑定关系，区分面板操作和会话消息后再分发。

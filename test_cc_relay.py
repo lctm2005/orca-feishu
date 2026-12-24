@@ -45,6 +45,64 @@ class GatewayRelay(unittest.TestCase):
         a.activate = Mock()
         self.im = dict(self.dm, type="im", id="om_u", msg="om_u", text="hi", at="123")
 
+    def test_floating(self):
+        menu = dict(self.dm, type="menu", id="e1", key="orca_panel")
+        before = self.a.get("stream")
+        with patch.object(self.a, "control") as view, patch("live.get") as live_get:
+            for k in (
+                "panel",
+                "status",
+                "queue",
+                "needs",
+                "active",
+                "plans",
+                "ideas",
+                "help",
+                "stop",
+                "connect",
+                "detach",
+                "malformed",
+            ):
+                self.a.inbound(dict(menu, key="orca_" + k, text="ignored"))
+            self.assertEqual(
+                [c.args[0].view for c in view.call_args_list],
+                ["home", "pending", "active", "plans", "ideas", "help"],
+            )
+            self.assertEqual(
+                [c.args[0].view for c in live_get.return_value.command.call_args_list],
+                ["status", "queue"],
+            )
+            for field in ("app", "tenant", "chat", "owner", "group"):
+                with self.assertRaises(ValueError):
+                    self.a.inbound(dict(menu, **{field: "other"}))
+            self.a.put("dm", None)
+            with self.assertRaises(ValueError):
+                self.a.inbound(menu)
+        self.assertEqual(before, self.a.get("stream"))
+        self.a._deliver.assert_not_called()
+        self.a.activate.assert_not_called()
+        self.a.gw.call.assert_not_called()
+
+    def test_open_pending_item_only(self):
+        event = dict(self.dm, type="menu", id="e1", key="orca_need_42")
+        with (
+            patch.object(self.a, "items") as items,
+            patch("item_actions.open_sheet") as show,
+            patch.object(self.a, "panel") as panel,
+        ):
+            items.return_value = {"items": [{"number": 42, "status": "needs_you"}]}
+            self.a.inbound(event)
+            show.assert_called_once_with(self.a,42)
+            items.return_value = {"items": [{"number": 42, "status": "done"}]}
+            self.a.inbound(event)
+            panel.assert_called_once_with("pending")
+            self.a.inbound(dict(event, key="orca_need_42 /stop"))
+            with self.assertRaises(ValueError):
+                self.a.inbound(dict(event, owner="ou_other"))
+            show.assert_called_once_with(self.a,42)
+            self.a._deliver.assert_not_called()
+            self.a.activate.assert_not_called()
+
     def test_identity_before_fetch(self):
         for field in ("chat", "app", "tenant", "owner"):
             with self.subTest(field=field), self.assertRaises(ValueError):
